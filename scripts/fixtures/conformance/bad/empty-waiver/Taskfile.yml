@@ -1,0 +1,20 @@
+version: "3"
+
+tasks:
+  ci:
+    cmds:
+      - task: lint
+      - task acceptance:run
+  lint:
+    cmds:
+      - echo lint
+  acceptance:run:
+    deps: [build]
+    cmds:
+      - echo features
+  build:
+    cmds:
+      - echo build
+  local:only:
+    cmds:
+      - echo not in ci

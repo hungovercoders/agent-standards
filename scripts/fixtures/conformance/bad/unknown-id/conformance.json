@@ -1,0 +1,95 @@
+{
+  "standard": "0.1.0",
+  "groups": [
+    "core"
+  ],
+  "requirements": {
+    "API-CON-001": {
+      "task": "lint"
+    },
+    "API-CON-002": {
+      "task": "lint"
+    },
+    "API-CON-003": {
+      "task": "lint"
+    },
+    "API-CON-004": {
+      "task": "lint"
+    },
+    "API-CON-005": {
+      "task": "lint"
+    },
+    "API-CON-006": {
+      "task": "lint"
+    },
+    "API-CON-007": {
+      "task": "lint"
+    },
+    "API-BEH-001": {
+      "task": "lint"
+    },
+    "API-BEH-002": {
+      "task": [
+        "acceptance:run",
+        "build"
+      ]
+    },
+    "API-BEH-003": {
+      "task": "lint"
+    },
+    "API-BEH-004": {
+      "task": "lint"
+    },
+    "API-BEH-005": {
+      "task": "lint"
+    },
+    "API-REQ-001": {
+      "task": "lint"
+    },
+    "API-REQ-002": {
+      "task": "lint"
+    },
+    "API-REQ-003": {
+      "task": "lint"
+    },
+    "API-REQ-004": {
+      "task": "lint"
+    },
+    "API-SEC-001": {
+      "task": "lint"
+    },
+    "API-SEC-002": {
+      "waiver": "this API has no per-caller objects"
+    },
+    "API-SEC-003": {
+      "task": "lint"
+    },
+    "API-SEC-004": {
+      "task": "lint"
+    },
+    "API-SEC-005": {
+      "task": "lint"
+    },
+    "API-OPS-001": {
+      "task": "lint"
+    },
+    "API-OPS-002": {
+      "task": "lint"
+    },
+    "API-OPS-003": {
+      "task": "lint"
+    },
+    "API-OPS-004": {
+      "task": "lint"
+    },
+    "API-OPS-005": {
+      "task": "lint"
+    },
+    "API-OPS-006": {
+      "task": "lint"
+    },
+    "API-ZZZ-999": {
+      "task": "lint"
+    }
+  }
+}
