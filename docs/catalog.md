@@ -1,6 +1,6 @@
 # Skill catalog
 
-Thirteen skills in six families. You don't run them by hand: an agent picks a
+Fourteen skills in six families. You don't run them by hand: an agent picks a
 skill when your request matches its description, so ask for the outcome
 ("commit this", "open a draft PR", "check my agent setup"). To force one,
 name it ("use the instructions-doctor skill"), or in Claude Code type
@@ -47,6 +47,7 @@ find it cheaply. `repo-health` runs the four in that order. Rulesets and the
 | `openapi-authoring` | writing, reviewing or upgrading a REST API spec (OpenAPI/Swagger) |
 | `asyncapi-authoring` | describing events, topics or queues (AsyncAPI), or migrating 2.x to 3.x |
 | `api-security` | reviewing or designing an API against the OWASP API Top 10, or fixing an auth bug |
+| `api-standard` | checking an API or template against the hungovercoders API standard, or making a template prove it conforms |
 
 ## Data contracts: `GROUP=data`
 

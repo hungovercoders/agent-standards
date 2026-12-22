@@ -34,6 +34,130 @@
         "pull-requests",
         "repo-health"
       ]
+    },
+    {
+      "name": "work",
+      "source": "./skills",
+      "skills": [
+        "./commit-and-pr"
+      ],
+      "description": "Everyday work: Linear-linked Conventional Commits and draft-first pull requests. One family of the agent-standards skills; install agent-standards instead for all of them.",
+      "author": {
+        "name": "hungovercoders",
+        "url": "https://github.com/hungovercoders"
+      },
+      "homepage": "https://github.com/hungovercoders/agent-standards",
+      "keywords": [
+        "agent-skills",
+        "work",
+        "commit-and-pr"
+      ]
+    },
+    {
+      "name": "setup",
+      "source": "./skills",
+      "skills": [
+        "./repo-ci-setup",
+        "./instructions-doctor"
+      ],
+      "description": "Setup and hygiene: the standard ci job and a doctor for agent instructions. One family of the agent-standards skills; install agent-standards instead for all of them.",
+      "author": {
+        "name": "hungovercoders",
+        "url": "https://github.com/hungovercoders"
+      },
+      "homepage": "https://github.com/hungovercoders/agent-standards",
+      "keywords": [
+        "agent-skills",
+        "setup",
+        "repo-ci-setup",
+        "instructions-doctor"
+      ]
+    },
+    {
+      "name": "repo",
+      "source": "./skills",
+      "skills": [
+        "./repo-health",
+        "./bus-factor",
+        "./repo-consistency-checker",
+        "./repo-declutter",
+        "./repo-optimization"
+      ],
+      "description": "Repo health: bus factor, consistency, declutter and agent optimisation, alone or in one pass. One family of the agent-standards skills; install agent-standards instead for all of them.",
+      "author": {
+        "name": "hungovercoders",
+        "url": "https://github.com/hungovercoders"
+      },
+      "homepage": "https://github.com/hungovercoders/agent-standards",
+      "keywords": [
+        "agent-skills",
+        "repo",
+        "repo-health",
+        "bus-factor",
+        "repo-consistency-checker",
+        "repo-declutter",
+        "repo-optimization"
+      ]
+    },
+    {
+      "name": "api",
+      "source": "./skills",
+      "skills": [
+        "./openapi-authoring",
+        "./asyncapi-authoring",
+        "./api-security",
+        "./api-standard"
+      ],
+      "description": "API design: OpenAPI, AsyncAPI, API security and the hungovercoders API standard. One family of the agent-standards skills; install agent-standards instead for all of them.",
+      "author": {
+        "name": "hungovercoders",
+        "url": "https://github.com/hungovercoders"
+      },
+      "homepage": "https://github.com/hungovercoders/agent-standards",
+      "keywords": [
+        "agent-skills",
+        "api",
+        "openapi-authoring",
+        "asyncapi-authoring",
+        "api-security",
+        "api-standard"
+      ]
+    },
+    {
+      "name": "data",
+      "source": "./skills",
+      "skills": [
+        "./odcs-authoring"
+      ],
+      "description": "Data contracts: Open Data Contract Standard authoring and review. One family of the agent-standards skills; install agent-standards instead for all of them.",
+      "author": {
+        "name": "hungovercoders",
+        "url": "https://github.com/hungovercoders"
+      },
+      "homepage": "https://github.com/hungovercoders/agent-standards",
+      "keywords": [
+        "agent-skills",
+        "data",
+        "odcs-authoring"
+      ]
+    },
+    {
+      "name": "bdd",
+      "source": "./skills",
+      "skills": [
+        "./requirements-to-gherkin"
+      ],
+      "description": "Requirements: turning ideas and notes into testable Gherkin acceptance criteria. One family of the agent-standards skills; install agent-standards instead for all of them.",
+      "author": {
+        "name": "hungovercoders",
+        "url": "https://github.com/hungovercoders"
+      },
+      "homepage": "https://github.com/hungovercoders/agent-standards",
+      "keywords": [
+        "agent-skills",
+        "bdd",
+        "requirements-to-gherkin"
+      ]
     }
   ]
 }
