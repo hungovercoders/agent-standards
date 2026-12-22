@@ -106,7 +106,9 @@
         "./openapi-authoring",
         "./asyncapi-authoring",
         "./api-security",
-        "./api-standard"
+        "./api-standard",
+        "./write-spec",
+        "./write-nfrs"
       ],
       "description": "API design: OpenAPI, AsyncAPI, API security and the hungovercoders API standard. One family of the agent-standards skills; install agent-standards instead for all of them.",
       "author": {
@@ -120,7 +122,9 @@
         "openapi-authoring",
         "asyncapi-authoring",
         "api-security",
-        "api-standard"
+        "api-standard",
+        "write-spec",
+        "write-nfrs"
       ]
     },
     {

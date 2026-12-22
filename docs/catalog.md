@@ -1,6 +1,6 @@
 # Skill catalog
 
-Fourteen skills in six families. You don't run them by hand: an agent picks a
+Sixteen skills in six families. You don't run them by hand: an agent picks a
 skill when your request matches its description, so ask for the outcome
 ("commit this", "open a draft PR", "check my agent setup"). To force one,
 name it ("use the instructions-doctor skill"), or in Claude Code type
@@ -48,6 +48,8 @@ find it cheaply. `repo-health` runs the four in that order. Rulesets and the
 | `asyncapi-authoring` | describing events, topics or queues (AsyncAPI), or migrating 2.x to 3.x |
 | `api-security` | reviewing or designing an API against the OWASP API Top 10, or fixing an auth bug |
 | `api-standard` | checking an API or template against the hungovercoders API standard, or making a template prove it conforms |
+| `write-spec` | specifying or changing an API built on a hungovercoders template: features first, then the contracts |
+| `write-nfrs` | capturing an API's retention, rate limit, SLOs, recovery and cost, each in its one home |
 
 ## Data contracts: `GROUP=data`
 
@@ -61,8 +63,10 @@ find it cheaply. `repo-health` runs the four in that order. Rulesets and the
 |---|---|
 | `requirements-to-gherkin` | a vague idea, story or meeting notes need turning into testable requirements, or questions for stakeholders |
 
-Every skill in these four families came from dataGriff/skills because its
-evals showed lift over the baseline (decision 0010); its results are in
+The authoring and repo-health skills came from dataGriff/skills because
+their evals showed lift over the baseline (decision 0010); `api-standard`,
+`write-spec` and `write-nfrs` were written here, the last two lifted out of
+the API templates. Each skill's results are in
 `skills/<name>/evals/latest-results.md`.
 
 ## Install only what you use
