@@ -67,11 +67,12 @@ tasks:
       - "{{if eq OS \"darwin\"}}caffeinate -i {{end}}{{.PYTHON}} scripts/eval_skills.py {{.NAME}} {{.MODEL}}"
 
   check:
-    desc: Run all checks (skill best practices, context size, JSON validity)
+    desc: Run all checks (skill best practices, context size, JSON validity, the API standard)
     cmds:
       - task: check:skills
       - task: check:context
       - task: check:json
+      - task: check:standard
 
   check:skills:
     desc: Validate every skill against skill best practices
@@ -87,6 +88,11 @@ tasks:
     desc: Check every committed JSON file parses (rulesets, templates, manifests)
     cmds:
       - "{{.PYTHON}} scripts/check_json.py"
+
+  check:standard:
+    desc: Check the API standard's catalogue (standards/api.json) is well formed
+    cmds:
+      - "{{.PYTHON}} scripts/check_standard.py"
 
   pre-commit:
     desc: Fast checks run by the pre-commit git hook

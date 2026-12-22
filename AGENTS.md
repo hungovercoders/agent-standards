@@ -31,7 +31,8 @@ backs them up. This file carries what most tasks need; `CLAUDE.md` is
 | Command | Does |
 |---|---|
 | `task setup` | one-time: install the versioned git hooks |
-| `task check` | `check:skills` + `check:context` + `check:json`, what hooks and CI run |
+| `task check` | `check:skills` + `check:context` + `check:json` + `check:standard`, what hooks and CI run |
+| `task eval:skills NAME=x` | with/without-skill evals via the `claude` CLI (not in CI) |
 | `task new:skill NAME=my-skill` | scaffold `skills/my-skill/` |
 | `task install:skills [GROUP=..] [SKILLS=..]` | symlink skills into `~/.claude`, `~/.codex`, `~/.copilot` |
 | `task setup:github:org ORG=x [APPLY=1]` | property and rulesets from `github/`, dry run unless `APPLY=1` |
@@ -48,6 +49,7 @@ mise.toml        pinned tool versions
 skills/<name>/   SKILL.md + references/ scripts/ assets/
 docs/            topic docs, routed from here and from docs/README.md
 docs/decisions/  why each standard is the way it is
+standards/       api.json: the API standard's requirement catalogue (decision 0010)
 templates/       starting files for each instruction layer: managed, repo, user
 github/          org property, rulesets, repo settings, applied by setup:github tasks
 scripts/         python behind the tasks (stdlib only; run via task)
