@@ -108,12 +108,12 @@ tasks:
       - "{{.PYTHON}} skills/api-standard/scripts/check_conformance.py {{.REPO}}"
 
   check:marketplace:
-    desc: Check the marketplace has one plugin per catalog family, holding exactly that family's skills
+    desc: Check the marketplace has one plugin per catalog family, holding exactly that family's skills, and the catalog's evidence table is current
     cmds:
       - "{{.PYTHON}} scripts/check_marketplace.py"
 
   marketplace:write:
-    desc: Rewrite the family plugins in .claude-plugin/marketplace.json from docs/catalog.md
+    desc: Rewrite the family plugins in .claude-plugin/marketplace.json and the evidence table in docs/catalog.md
     cmds:
       - "{{.PYTHON}} scripts/check_marketplace.py --write"
 

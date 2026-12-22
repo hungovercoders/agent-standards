@@ -69,6 +69,34 @@ their evals showed lift over the baseline (decision 0010); `api-standard`,
 the API templates. Each skill's results are in
 `skills/<name>/evals/latest-results.md`.
 
+## Evidence
+
+Checks passed with each skill and without it, over all of its evals, from
+its `evals/latest-results.md`. Lift is the difference in points; token cost
+is with the skill over without. `task marketplace:write` regenerates this
+table; `task check` fails when it is stale.
+
+<!-- evidence:start -->
+| Skill | With skill | Baseline | Lift | Token cost | Run |
+|---|---|---|---|---|---|
+| `commit-and-pr` | not measured |  |  |  |  |
+| `repo-ci-setup` | not measured |  |  |  |  |
+| `instructions-doctor` | not measured |  |  |  |  |
+| `repo-health` | 48/50 | 33/50 | +30 points | 2.68x | 2026-10-25 |
+| `bus-factor` | 32/32 | 25/32 | +22 points | 1.39x | 2026-10-15 |
+| `repo-consistency-checker` | 30/34 | 26/34 | +12 points | 1.43x | 2026-09-12 |
+| `repo-declutter` | 23/23 | 18/23 | +22 points | 1.07x | 2026-09-22 |
+| `repo-optimization` | 36/36 | 34/36 | +6 points | 0.64x | 2026-10-25 |
+| `openapi-authoring` | 21/21 | 19/21 | +10 points | 1.19x | 2026-09-02 |
+| `asyncapi-authoring` | 22/23 | 19/23 | +13 points | 1.02x | 2026-09-02 |
+| `api-security` | 23/24 | 20/24 | +12 points | 2.08x | 2026-09-03 |
+| `api-standard` | not measured |  |  |  |  |
+| `write-spec` | not measured |  |  |  |  |
+| `write-nfrs` | not measured |  |  |  |  |
+| `odcs-authoring` | 12/12 | 7/12 | +42 points | 0.93x | 2026-09-02 |
+| `requirements-to-gherkin` | 17/17 | 15/17 | +12 points | 1.41x | 2026-09-03 |
+<!-- evidence:end -->
+
 ## Install only what you use
 
 Every installed skill's name and description load into every conversation,

@@ -110,7 +110,7 @@
         "./write-spec",
         "./write-nfrs"
       ],
-      "description": "API design: OpenAPI, AsyncAPI, API security and the hungovercoders API standard. One family of the agent-standards skills; install agent-standards instead for all of them.",
+      "description": "API design: OpenAPI, AsyncAPI, API security, the hungovercoders API standard, and writing a template API's spec and NFRs. One family of the agent-standards skills; install agent-standards instead for all of them.",
       "author": {
         "name": "hungovercoders",
         "url": "https://github.com/hungovercoders"
