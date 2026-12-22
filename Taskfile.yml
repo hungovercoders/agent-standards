@@ -59,6 +59,13 @@ tasks:
     cmds:
       - "{{.PYTHON}} scripts/new_skill.py {{.NAME}}"
 
+  eval:skills:
+    desc: "Run with/without-skill evals via the claude CLI: task eval:skills [NAME=my-skill] [MODEL=sonnet]"
+    cmds:
+      # caffeinate: a laptop that idles to sleep mid-run pauses every arm
+      # and its timeout with it.
+      - "{{if eq OS \"darwin\"}}caffeinate -i {{end}}{{.PYTHON}} scripts/eval_skills.py {{.NAME}} {{.MODEL}}"
+
   check:
     desc: Run all checks (skill best practices, context size, JSON validity)
     cmds:
