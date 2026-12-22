@@ -45,14 +45,15 @@ Claude Code, Codex and Copilot alike.
 
 ## Recommending skills from outside this repo
 
-Skill sets we don't own (Cloudflare's, dataGriff's) are pointed to, never
-copied. To recommend one, add it to [docs/external-skills.md](docs/external-skills.md);
+Skill sets we don't own (Cloudflare's, say) are pointed to, never copied.
+A dataGriff/skills skill whose evals show lift moves here instead
+(decision 0010). To recommend one, add it to [docs/external-skills.md](docs/external-skills.md);
 read that page's "Adding a source" first for the bar.
 
 ## Out of scope
 
-Code review style, testing philosophy, API naming, anything people feel
-strongly about. The standards cover shared artefacts with an existing
+Code review style, testing philosophy, anything people feel strongly
+about. The API standard is the exception (decision 0010). The standards cover shared artefacts with an existing
 convention behind them. Anything else is an issue, so the discussion has
 a home.
 
