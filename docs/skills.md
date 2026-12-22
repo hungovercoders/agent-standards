@@ -67,7 +67,7 @@ change a standard.
 
 ## Measuring effect
 
-Structural checks can't tell whether a skill helps. A contested or
-expensive skill gets with/without-skill evals following the pattern in
-[dataGriff/skills](https://github.com/dataGriff/skills): realistic prompts,
-a grader, and a committed results table.
+Structural checks can't tell whether a skill helps. Every practice
+skill carries with/without-skill evals under `evals/`: realistic prompts,
+a grader, and a committed `latest-results.md` from `task eval:skills
+NAME=<skill>`.

@@ -1,6 +1,6 @@
 # Skill catalog
 
-Three skills in two families. You don't run them by hand: an agent picks a
+Thirteen skills in six families. You don't run them by hand: an agent picks a
 skill when your request matches its description, so ask for the outcome
 ("commit this", "open a draft PR", "check my agent setup"). To force one,
 name it ("use the instructions-doctor skill"), or in Claude Code type
@@ -24,6 +24,45 @@ rather than writing their own.
 
 Run `instructions-doctor` once after installing, and again whenever agents
 behave inconsistently. Run `repo-ci-setup` once per repo.
+
+## Repo health: `GROUP=repo`
+
+| Skill | Use when |
+|---|---|
+| `repo-health` | the whole repo needs putting right in one pass: adopting it, before a handover, a periodic tidy |
+| `bus-factor` | knowledge lives in people's heads, someone is leaving, or newcomers get stuck |
+| `repo-consistency-checker` | docs, comments or config may no longer match the code, or a fact is stated twice |
+| `repo-declutter` | docs or comments are true but too long, or carry history that belongs in git |
+| `repo-optimization` | making a repo cheap for agents: AGENTS.md, routes into docs/, one task runner |
+
+Each single skill answers one question: is knowledge missing, is what's
+written true and said once, is it longer than it needs to be, can an agent
+find it cheaply. `repo-health` runs the four in that order. Rulesets and the
+`ci` check are `repo-ci-setup`'s.
+
+## API design: `GROUP=api`
+
+| Skill | Use when |
+|---|---|
+| `openapi-authoring` | writing, reviewing or upgrading a REST API spec (OpenAPI/Swagger) |
+| `asyncapi-authoring` | describing events, topics or queues (AsyncAPI), or migrating 2.x to 3.x |
+| `api-security` | reviewing or designing an API against the OWASP API Top 10, or fixing an auth bug |
+
+## Data contracts: `GROUP=data`
+
+| Skill | Use when |
+|---|---|
+| `odcs-authoring` | writing or reviewing a data contract (ODCS YAML): schema, quality rules, SLAs |
+
+## Requirements: `GROUP=bdd`
+
+| Skill | Use when |
+|---|---|
+| `requirements-to-gherkin` | a vague idea, story or meeting notes need turning into testable requirements, or questions for stakeholders |
+
+Every skill in these four families came from dataGriff/skills because its
+evals showed lift over the baseline (decision 0010); its results are in
+`skills/<name>/evals/latest-results.md`.
 
 ## Install only what you use
 

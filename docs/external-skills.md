@@ -14,7 +14,7 @@ authors keep owning it.
 |---|---|---|
 | **Generic** | everyone, day one | shared artefacts: this repo's skills ([catalog.md](catalog.md)) |
 | **Platform** | anyone building or running a service here | the platform we run on: Cloudflare |
-| **Practice** | by role, optional | engineering practices: API design, data contracts, BDD, repo health |
+| **Practice** | by role, optional | engineering practices: this repo's repo, api, data and bdd families, then dataGriff/skills |
 
 Install the generic tier first and run `instructions-doctor`. Add a tier
 when you start the work it covers, not before: every installed skill's
@@ -53,23 +53,14 @@ without conflict.
 
 ## Practice: dataGriff/skills
 
-[dataGriff/skills](https://github.com/dataGriff/skills) is the upstream
-of this repo's layout and tooling, and holds five families of practice
-skills: API design and testing (OpenAPI, AsyncAPI, Microcks, API
-security), data contracts (ODCS, datacontract-cli), requirements and BDD
-(Gherkin, Cucumber.js), repo health (bus factor, consistency, declutter,
-agent optimisation) and planning and writing.
-
-Claude Code installs everything:
-
-```text
-/plugin marketplace add dataGriff/skills
-/plugin install datagriff-skills@datagriff
-```
-
-For one family, or for Codex and Copilot, clone it and use its own
-installer (`task install:skills GROUP=api`, for example); its
-`docs/install.md` has the details. Pick the families your role uses.
+The practice skills with proven eval lift (repo health, OpenAPI, AsyncAPI,
+API security, ODCS, requirements to Gherkin) now live in this repo; see
+[catalog.md](catalog.md). [dataGriff/skills](https://github.com/dataGriff/skills)
+keeps the rest: skills waiting for an eval to prove them (Microcks,
+Gherkin authoring, Cucumber.js, datacontract-cli, work breakdown) and
+personal ones. A skill there moves here once its evals show lift
+(decision 0010). Install it from its own repo; its `docs/install.md` has
+the details, and leave out any skill this repo also ships.
 
 ## Keeping external skills honest
 
