@@ -8,15 +8,22 @@ or plugin update reaches every agent at once. This is the pattern from
 
 ## Claude Code: plugin (no clone)
 
-`.claude-plugin/marketplace.json` makes this repo a plugin marketplace whose
-single plugin is the repo itself (`source: "./"`, `strict: false`), so the
-`skills/` directory doubles as the plugin's skills and a new skill ships
-with no manifest edit.
+`.claude-plugin/marketplace.json` makes this repo the `hungovercoders`
+plugin marketplace. `agent-standards` is the whole set: its root is the repo
+(`source: "./"`, `strict: false`), so the `skills/` directory doubles as its
+skills and a new skill ships with no manifest edit. Each family in
+[catalog.md](catalog.md) is also a plugin of its own, named after the
+family, so you can install only what you use:
 
 ```text
 /plugin marketplace add hungovercoders/agent-standards
-/plugin install agent-standards@hungovercoders
+/plugin install work@hungovercoders        # one family
+/plugin install agent-standards@hungovercoders   # or everything
 ```
+
+Install the families or the whole set, not both: two copies of a skill
+compete. `task marketplace:write` regenerates the family plugins from the
+catalog after a skill joins or moves, and `task check` fails until it has.
 
 Updates arrive with `/plugin marketplace update hungovercoders`. Plugin
 skills are namespaced, e.g. `/agent-standards:commit-and-pr`, but trigger

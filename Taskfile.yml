@@ -67,12 +67,13 @@ tasks:
       - "{{if eq OS \"darwin\"}}caffeinate -i {{end}}{{.PYTHON}} scripts/eval_skills.py {{.NAME}} {{.MODEL}}"
 
   check:
-    desc: Run all checks (skill best practices, context size, JSON validity, the API standard)
+    desc: Run all checks (skill best practices, context size, JSON validity, the API standard, the marketplace)
     cmds:
       - task: check:skills
       - task: check:context
       - task: check:json
       - task: check:standard
+      - task: check:marketplace
 
   check:skills:
     desc: Validate every skill against skill best practices
@@ -105,6 +106,16 @@ tasks:
       vars: [REPO]
     cmds:
       - "{{.PYTHON}} skills/api-standard/scripts/check_conformance.py {{.REPO}}"
+
+  check:marketplace:
+    desc: Check the marketplace has one plugin per catalog family, holding exactly that family's skills
+    cmds:
+      - "{{.PYTHON}} scripts/check_marketplace.py"
+
+  marketplace:write:
+    desc: Rewrite the family plugins in .claude-plugin/marketplace.json from docs/catalog.md
+    cmds:
+      - "{{.PYTHON}} scripts/check_marketplace.py --write"
 
   pre-commit:
     desc: Fast checks run by the pre-commit git hook
