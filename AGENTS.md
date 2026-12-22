@@ -46,10 +46,9 @@ AGENTS.md        this file (CLAUDE.md is @AGENTS.md)
 CONTRIBUTING.md  the bar for changing a skill or proposing a standard
 Taskfile.yml     every runnable script: `task --list`
 mise.toml        pinned tool versions
-skills/<name>/   SKILL.md + references/ scripts/ assets/
+skills/<name>/   SKILL.md + references/ scripts/ assets/; api-standard holds the API standard
 docs/            topic docs, routed from here and from docs/README.md
 docs/decisions/  why each standard is the way it is
-standards/       api.json: the API standard's requirement catalogue (decision 0010)
 templates/       starting files for each instruction layer: managed, repo, user
 github/          org property, rulesets, repo settings, applied by setup:github tasks
 scripts/         python behind the tasks (stdlib only; run via task)

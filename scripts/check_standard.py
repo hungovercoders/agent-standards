@@ -1,22 +1,35 @@
 #!/usr/bin/env python3
-"""Check the API standard's catalogue, standards/api.json, is well formed.
+"""Check the API standard: its catalogue, its generated reference and its checker.
 
-Templates map every requirement id to the gate that proves it, so an id
-that repeats, a level other than MUST or SHOULD, a group the catalogue
-does not declare, or a requirement with no evidence would break every
-template's conformance check at once. Catch it here instead. Run via
-`task check:standard`.
+The catalogue is skills/api-standard/assets/api.json. Templates map every
+requirement id to the gate that proves it, so an id that repeats, a level
+other than MUST or SHOULD, a group the catalogue does not declare, or a
+requirement with no evidence would break every template's conformance
+check at once.
+
+The skill's references/catalogue.md is generated from the catalogue so an
+agent reads the requirements without parsing JSON; this check fails when
+it is stale (`task standard:docs` writes it). It also runs the bundled
+conformance checker against the fixtures in scripts/fixtures/conformance:
+`good` must pass and every directory under `bad` must fail.
+
+Run via `task check:standard`.
 """
 
 from __future__ import annotations
 
 import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-CATALOGUE = REPO_ROOT / "standards" / "api.json"
+SKILL = REPO_ROOT / "skills" / "api-standard"
+CATALOGUE = SKILL / "assets" / "api.json"
+REFERENCE = SKILL / "references" / "catalogue.md"
+CHECKER = SKILL / "scripts" / "check_conformance.py"
+FIXTURES = REPO_ROOT / "scripts" / "fixtures" / "conformance"
 ID = re.compile(r"^API-[A-Z]{3}-\d{3}$")
 VERSION = re.compile(r"^\d+\.\d+\.\d+$")
 LEVELS = {"MUST", "SHOULD"}
@@ -58,20 +71,67 @@ def problems(doc: dict) -> list[str]:
     return errors
 
 
-def main() -> int:
+def render(doc: dict) -> str:
+    lines = [
+        "# The API standard's requirements",
+        "",
+        f"Generated from `assets/api.json` (version {doc['version']}) by `task standard:docs`;",
+        "edit the JSON, never this file. MUST requirements need a task or a waiver",
+        "with a reason; SHOULD requirements need one too, so a gap is a decision.",
+        "",
+    ]
+    for group, who in doc["groups"].items():
+        rows = [r for r in doc["requirements"] if r["group"] == group and r.get("status", "active") == "active"]
+        if not rows:
+            continue
+        lines += [f"## {group}: {who}", "", "| Id | Level | Requirement | Evidence |", "|---|---|---|---|"]
+        for r in rows:
+            ev = r["evidence"]
+            lines.append(f"| {r['id']} | {r['level']} | {r['requirement']} | {ev['kind']}: {ev['proves']} |")
+        lines.append("")
+    return "\n".join(lines)
+
+
+def fixture_errors() -> list[str]:
+    errors: list[str] = []
+    good = FIXTURES / "good"
+    bad = sorted(p for p in (FIXTURES / "bad").iterdir() if p.is_dir()) if (FIXTURES / "bad").is_dir() else []
+    if not good.is_dir() or not bad:
+        return [f"{FIXTURES.relative_to(REPO_ROOT)} needs good/ and at least one bad/<case>/"]
+    for case, want in [(good, 0)] + [(b, 1) for b in bad]:
+        run = subprocess.run([sys.executable, str(CHECKER), str(case)], capture_output=True, text=True)
+        if run.returncode != want:
+            rel = case.relative_to(REPO_ROOT)
+            errors.append(f"check_conformance on {rel} exited {run.returncode}, expected {want}: {(run.stdout + run.stderr).strip()[-300:]}")
+    return errors
+
+
+def main(argv: list[str]) -> int:
     try:
         doc = json.loads(CATALOGUE.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
         print(f"ERROR: {CATALOGUE.relative_to(REPO_ROOT)}: {exc}")
         return 2
-    errors = problems(doc)
+    errors = [f"{CATALOGUE.relative_to(REPO_ROOT)}: {e}" for e in problems(doc)]
+    if errors:
+        for error in errors:
+            print(f"ERROR: {error}")
+        return 1
+    text = render(doc)
+    if "--write" in argv:
+        REFERENCE.write_text(text, encoding="utf-8")
+        print(f"check_standard: wrote {REFERENCE.relative_to(REPO_ROOT)}")
+        return 0
+    if not REFERENCE.is_file() or REFERENCE.read_text(encoding="utf-8") != text:
+        errors.append(f"{REFERENCE.relative_to(REPO_ROOT)} is stale: run task standard:docs")
+    errors += fixture_errors()
     for error in errors:
-        print(f"ERROR: {CATALOGUE.relative_to(REPO_ROOT)}: {error}")
+        print(f"ERROR: {error}")
     if errors:
         return 1
-    print(f"check_standard: {len(doc['requirements'])} requirement(s), version {doc['version']}.")
+    print(f"check_standard: {len(doc['requirements'])} requirement(s), version {doc['version']}; reference current; checker passes its fixtures.")
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main(sys.argv[1:]))

@@ -90,9 +90,21 @@ tasks:
       - "{{.PYTHON}} scripts/check_json.py"
 
   check:standard:
-    desc: Check the API standard's catalogue (standards/api.json) is well formed
+    desc: Check the API standard - catalogue well formed, generated reference current, conformance checker passes its fixtures
     cmds:
       - "{{.PYTHON}} scripts/check_standard.py"
+
+  standard:docs:
+    desc: Write skills/api-standard/references/catalogue.md from the catalogue (assets/api.json)
+    cmds:
+      - "{{.PYTHON}} scripts/check_standard.py --write"
+
+  standard:check:
+    desc: "Check an API repo maps every requirement of the standard to a gate in its task ci: task standard:check REPO=path/to/api"
+    requires:
+      vars: [REPO]
+    cmds:
+      - "{{.PYTHON}} skills/api-standard/scripts/check_conformance.py {{.REPO}}"
 
   pre-commit:
     desc: Fast checks run by the pre-commit git hook
