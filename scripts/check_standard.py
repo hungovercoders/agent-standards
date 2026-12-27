@@ -11,7 +11,7 @@ The skill's references/catalogue.md is generated from the catalogue so an
 agent reads the requirements without parsing JSON; this check fails when
 it is stale (`task standard:docs` writes it). It also runs the bundled
 conformance checker against the fixtures in scripts/fixtures/conformance:
-`good` must pass and every directory under `bad` must fail.
+`good` and every `good-*` must pass, and every directory under `bad` must fail.
 
 Run via `task check:standard`.
 """
@@ -98,7 +98,8 @@ def fixture_errors() -> list[str]:
     bad = sorted(p for p in (FIXTURES / "bad").iterdir() if p.is_dir()) if (FIXTURES / "bad").is_dir() else []
     if not good.is_dir() or not bad:
         return [f"{FIXTURES.relative_to(REPO_ROOT)} needs good/ and at least one bad/<case>/"]
-    for case, want in [(good, 0)] + [(b, 1) for b in bad]:
+    goods = [good] + sorted(p for p in FIXTURES.glob("good-*") if p.is_dir())
+    for case, want in [(g, 0) for g in goods] + [(b, 1) for b in bad]:
         run = subprocess.run([sys.executable, str(CHECKER), str(case)], capture_output=True, text=True)
         if run.returncode != want:
             rel = case.relative_to(REPO_ROOT)
