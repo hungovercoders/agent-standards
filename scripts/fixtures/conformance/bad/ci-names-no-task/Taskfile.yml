@@ -1,0 +1,20 @@
+version: "3"
+
+# task ci runs its parts from a script, so the checker cannot follow it.
+tasks:
+  ci:
+    cmds:
+      - node scripts/ci-local.ts
+  ci:static:
+    cmds:
+      - task: lint
+  acceptance:run:
+    deps: [build]
+    cmds:
+      - echo features
+  lint:
+    cmds:
+      - echo lint
+  build:
+    cmds:
+      - echo build
