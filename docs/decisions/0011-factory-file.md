@@ -16,9 +16,13 @@ out of date within days.
 - Tools are parts. Each says which stage it works in, what it takes and
   what it gives. Two parts with the same answers can be swapped, so
   composability is worked out from the file and not claimed in prose.
+- Not all work goes all the way round. `routes` give each kind of work its
+  own way through the same stages, and none may skip Prove.
+- How much review a change needs depends on its risk: contracts, access,
+  data and infrastructure always get a person, and small green upkeep may
+  not. This is a rule we state, not one a tool enforces yet.
 - Everything made must be used: taken by a stage or a part, or read by a
-  stage's check. A handover that a part ignores is marked, and it holds
-  the stage back.
+  stage's check. A handover that no part picks up holds the stage back.
 - A ticket points to the scenarios it makes pass and does not restate
   them. The spec is the one home of a requirement.
 - The map and the tables are drawn from the file, and `task check` fails

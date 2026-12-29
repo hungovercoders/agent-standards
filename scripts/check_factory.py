@@ -8,24 +8,30 @@ what it takes and what it gives. This check fails when:
 
 - a stage does not take what the stage before it gives, or the first does
   not take what the last gives, so the loop is broken;
-- a stage, artefact or actor names a tool or a vendor;
+- a stage, artefact, actor or route names a tool or a vendor;
+- the first route misses a stage, or any route skips past one marked
+  `never_skip`;
 - a part takes something nothing has made by that stage, or uses an unknown
   stage, artefact, state or template;
 - an artefact is described but never given, or given and never used: no stage
   or part takes it and no stage's check `reads` it;
-- a part that is not finished does not say what is missing, or one that
-  `ignores` something it should take claims to work.
+- a part that is only partly there does not say what is missing, or one
+  that `ignores` something it should take, or has a gap, claims to work;
+- an entry has a field nobody defined, which is usually a misspelling.
 
 A stage no part fills is not an error. It is a gap, and the map shows it.
 
 From the file it works out which parts can be swapped (same stage, same
-takes, same gives) and how far along each stage is. A stage is no better
-than partly there when something its check reads is given by no part, or
-when the next stage's parts all ignore what it gives. It then draws
-factory/map.html (from factory/map.template.html) and the generated part of
-docs/factory.md. The check fails when either is stale; `task factory:write`
-redraws them. It also runs itself on scripts/fixtures/factory: good.json
-must pass and every case in bad.json must fail for the reason it gives.
+takes, same gives) and how far along each stage is with each template. A
+stage is as far along as the best part that does it, held back by the
+weakest thing its check reads and by a next stage that does not pick up
+what it gives. A tool a template does not carry does not count there. It
+then draws factory/map.html (from factory/map.template.html) and the
+generated part of docs/factory.md. The check fails when either is stale;
+`task factory:write` redraws them. It also runs itself on
+scripts/fixtures/factory: good.json must pass, every case in bad.json must
+fail for the reason it gives, and every case in states.json must come out
+at the state it gives.
 
 Run via `task check:factory`.
 """
@@ -52,13 +58,35 @@ STATES = {"works": "Usable now", "unproven": "Built, not proven", "partial": "Pa
 MISSING = "Missing"
 JOINS = {"joined", "partial", "none"}
 KINDS = {"skill", "tool", "template", "rules"}
-CAP = list(STATES).index("partial")
+RANK = [*STATES, "missing"]
+FIELDS = {
+    "file": {"$comment", "version", "never_in_stages", "artefacts", "actors", "stages", "routes", "review", "next", "parts", "gaps"},
+    "artefact": {"name", "is", "holds", "external", "carries_over"},
+    "actor": {"id", "name", "short", "kind", "part", "decides", "not", "joins"},
+    "stage": {"id", "name", "asks", "takes", "takes_any", "reads", "gives", "check", "never_skip", "who"},
+    "who": {"actor", "step", "does"},
+    "route": {"id", "name", "short", "starts_with", "when", "steps"},
+    "step": {"stage", "does"},
+    "review": {"person", "lighter"},
+    "next": {"do", "why", "url"},
+    "part": {"id", "name", "kind", "url", "fills", "joins", "join_gap"},
+    "fill": {"stage", "takes", "gives", "state", "does", "ignores", "gap", "issue"},
+    "gap": {"stage", "gap"},
+}
 STAGE_TEXT = ("name", "asks", "check")
 ACTOR_TEXT = ("name", "short", "kind", "part", "decides", "not")
 
 
 def missing_text(item: dict, keys: tuple[str, ...]) -> list[str]:
     return [k for k in keys if not str(item.get(k, "")).strip()]
+
+
+def strangers(what: str, where: str, item: dict) -> list[str]:
+    return [f"{where}: unknown field {k!r}" for k in item if k not in FIELDS[what]]
+
+
+def opened(artefacts: dict, ids: set[str]) -> set[str]:
+    return ids | {h for i in ids for h in artefacts.get(i, {}).get("holds", [])}
 
 
 def duplicates(items: list[dict]) -> set[str]:
@@ -72,9 +100,12 @@ def problems(doc: dict) -> list[str]:
     parts, actors = doc.get("parts") or [], doc.get("actors") or []
     if not VERSION.match(str(doc.get("version", ""))):
         errors.append("version must be MAJOR.MINOR.PATCH")
-    if not stages or not artefacts or not actors:
-        return errors + ["stages, artefacts and actors must not be empty"]
-    for what, items in (("stage", stages), ("part", parts), ("actor", actors)):
+    routes = doc.get("routes") or []
+    if not stages or not artefacts or not actors or not routes:
+        return errors + ["stages, artefacts, actors and routes must not be empty"]
+    errors += strangers("file", "the file", doc) + strangers("review", "review", doc.get("review", {}))
+    for what, items in (("stage", stages), ("part", parts), ("actor", actors), ("route", routes)):
+        errors += [e for i in items for e in strangers(what, f"{what} {i.get('id')}", i)]
         errors += [f"{what} {i}: id is used twice" for i in sorted(duplicates(items))]
     order = {s.get("id"): i for i, s in enumerate(stages)}
     actor_ids = {a.get("id") for a in actors}
@@ -87,6 +118,7 @@ def problems(doc: dict) -> list[str]:
 
     for aid, art in artefacts.items():
         errors += [f"artefact {aid}: {k} is empty" for k in missing_text(art, ("name", "is"))]
+        errors += strangers("artefact", f"artefact {aid}", art)
         errors += known(f"artefact {aid}", art.get("holds", []))
     for actor in actors:
         errors += [f"actor {actor.get('id')}: {k} is empty" for k in missing_text(actor, ACTOR_TEXT)]
@@ -105,26 +137,43 @@ def problems(doc: dict) -> list[str]:
         for who in stage.get("who", []):
             if who.get("actor") not in actor_ids:
                 errors.append(f"{sid}: unknown actor {who.get('actor')!r}")
+            errors += strangers("who", sid, who)
             errors += [f"{sid}: a who has an empty {k}" for k in missing_text(who, ("step", "does"))]
+
+    fixed = [i for i, s in enumerate(stages) if s.get("never_skip")]
+    for route in routes:
+        rid = f"route {route.get('id')}"
+        errors += [f"{rid}: {k} is empty" for k in missing_text(route, ("name", "short", "when", "starts_with"))]
+        errors += known(rid, [route.get("starts_with", "")])
+        steps = route.get("steps", [])
+        errors += [e for s in steps for e in strangers("step", rid, s)]
+        errors += [f"{rid}: a step has an empty does" for s in steps if missing_text(s, ("does",))]
+        errors += [f"{rid}: unknown stage {s.get('stage')!r}" for s in steps if s.get("stage") not in order]
+        at = [order[s["stage"]] for s in steps if s.get("stage") in order]
+        if not at:
+            errors.append(f"{rid}: steps is empty")
+        errors += [f"{rid}: skips {stages[f]['id']!r}, which no route may skip" for a, b in zip(at, at[1:]) for f in fixed if a < f < b]
+        errors += [f"{rid}: stops before {stages[f]['id']!r}, which no route may skip" for f in fixed if at and at[-1] < f]
+        if route is routes[0] and at != list(range(len(stages))):
+            errors.append(f"{rid}: is first, so it must go through every stage in order")
 
     # The flow outlives the tools, so it may not name one.
     names = {n for p in parts for n in (p.get("id"), p.get("name")) if n} | set(doc.get("never_in_stages") or [])
-    generic = json.dumps([artefacts, actors, stages], ensure_ascii=False)
+    generic = json.dumps([artefacts, actors, stages, routes, doc.get("review", {})], ensure_ascii=False)
     for name in sorted(names):
         if re.search(rf"(?<![\w-]){re.escape(name)}(?![\w-])", generic, re.I):
-            errors.append(f"stages, artefacts and actors must not name a tool, and one names {name!r}")
+            errors.append(f"stages, artefacts, actors and routes must not name a tool, and one names {name!r}")
 
     # What exists by the end of each stage: outside needs, the last lap's
     # verdict, and everything given so far, by a stage or by a part in it.
-    def opened(ids: set[str]) -> set[str]:
-        return ids | {h for i in ids for h in artefacts.get(i, {}).get("holds", [])}
-
-    ready = opened({a for a, v in artefacts.items() if v.get("external") or v.get("carries_over")} | {stages[-1].get("gives", "")})
+    ready = opened(artefacts, {a for a, v in artefacts.items() if v.get("external") or v.get("carries_over")} | {stages[-1].get("gives", "")})
     have: dict[str, set[str]] = {}
     for stage in stages:
-        ready = opened(ready | {stage.get("gives", "")} | {
+        ready = opened(artefacts, ready | {stage.get("gives", "")} | {
             g for p in parts for f in p.get("fills", []) if f.get("stage") == stage.get("id") for g in f.get("gives", [])})
         have[stage.get("id", "")] = ready
+        late = [t for t in stage.get("takes", []) if t in artefacts and t not in ready]
+        errors += [f"stage {stage.get('id')}: takes {t!r}, which nothing has given by then" for t in late]
 
     for part in parts:
         pid = f"part {part.get('id')}"
@@ -133,11 +182,16 @@ def problems(doc: dict) -> list[str]:
             errors.append(f"{pid}: kind must be one of {', '.join(sorted(KINDS))}")
         if not part.get("fills"):
             errors.append(f"{pid}: fills is empty, so it plugs in nowhere")
+        if not str(part.get("url", "https://")).startswith("https://"):
+            errors.append(f"{pid}: url must start with https://")
+        places = [(f.get("stage"), tuple(sorted(f.get("takes", []))), tuple(sorted(f.get("gives", [])))) for f in part.get("fills", [])]
+        errors += [f"{pid} in {p[0]}: takes and gives the same things twice" for p in sorted(set(places), key=str) if places.count(p) > 1]
         for fill in part.get("fills", []):
             where = f"{pid} in {fill.get('stage')}"
             if fill.get("stage") not in order:
                 errors.append(f"{pid}: unknown stage {fill.get('stage')!r}")
                 continue
+            errors += strangers("fill", where, fill)
             errors += [f"{where}: {k} is empty" for k in ("takes", "gives", "does") if not fill.get(k)]
             errors += known(where, fill.get("takes", []) + fill.get("gives", []))
             for need in fill.get("takes", []):
@@ -150,8 +204,10 @@ def problems(doc: dict) -> list[str]:
                     errors.append(f"{where}: ignores {skipped!r}, so it does not work yet")
             if fill.get("state") not in STATES:
                 errors.append(f"{where}: state must be one of {', '.join(STATES)}")
-            elif fill["state"] != "works" and not fill.get("gap"):
-                errors.append(f"{where}: is {fill['state']}, so gap must say what is missing")
+            elif fill["state"] == "partial" and not fill.get("gap"):
+                errors.append(f"{where}: is partial, so gap must say what is missing")
+            elif fill["state"] == "works" and fill.get("gap"):
+                errors.append(f"{where}: has a gap, so it does not work yet")
         joins = part.get("joins", {})
         if joins and set(joins) != templates:
             errors.append(f"{pid}: joins must name every template: {', '.join(sorted(templates))}")
@@ -161,13 +217,21 @@ def problems(doc: dict) -> list[str]:
     for gap in doc.get("gaps", []):
         if gap.get("stage") not in order or not gap.get("gap"):
             errors.append(f"gaps: each needs a known stage and a gap, not {gap}")
+    for item in doc.get("next", []):
+        errors += strangers("next", "next", item) + [f"next: {k} is empty" for k in missing_text(item, ("do", "why", "url"))]
     fills = [f for p in parts for f in p.get("fills", [])]
     given = {g for f in fills for g in f.get("gives", [])} | {s.get("gives") for s in stages}
-    wanted = {t for f in fills for t in f.get("takes", [])} | {t for s in stages for t in s.get("takes", []) + s.get("reads", [])}
+    wanted = {t for f in fills for t in f.get("takes", [])} | {t for s in stages for t in s.get("takes", []) + s.get("reads", [])} | {r.get("starts_with") for r in routes}
     errors += [f"artefact {a}: nothing takes or gives it" for a in artefacts if a not in used]
     errors += [f"artefact {a}: is given, but nothing takes it and no check reads it" for a in artefacts
-               if a in given and a not in opened(wanted)]
+               if a in given and a not in opened(artefacts, wanted)]
     return errors
+
+
+def does_stage(doc: dict, stage: dict, fill: dict) -> bool:
+    """A part does a stage when it gives what the stage gives, from
+    something the stage takes. Otherwise it only helps."""
+    return stage["gives"] in fill["gives"] and bool(set(fill["takes"]) & opened(doc["artefacts"], set(stage["takes"])))
 
 
 def slots(doc: dict) -> dict[str, list[dict]]:
@@ -182,7 +246,7 @@ def slots(doc: dict) -> dict[str, list[dict]]:
                 if fill["stage"] != stage["id"]:
                     continue
                 key = (tuple(sorted(fill["takes"])), tuple(sorted(fill["gives"])))
-                slot = here.setdefault(key, {"takes": fill["takes"], "gives": fill["gives"], "main": stage["gives"] in fill["gives"], "parts": []})
+                slot = here.setdefault(key, {"takes": fill["takes"], "gives": fill["gives"], "main": does_stage(doc, stage, fill), "parts": []})
                 slot["parts"].append({"part": part["id"], **{k: fill[k] for k in ("state", "does", "gap", "issue") if k in fill}})
         rows = sorted(here.values(), key=lambda s: (not s["main"], -len(s["parts"])))
         if not any(s["main"] for s in rows):
@@ -191,39 +255,56 @@ def slots(doc: dict) -> dict[str, list[dict]]:
     return found
 
 
-def unread(doc: dict, stage: dict) -> list[str]:
-    """What a stage's check reads that no part gives, here or earlier."""
-    ids = [s["id"] for s in doc["stages"]]
-    so_far = ids[: ids.index(stage["id"]) + 1]
-    given = {g for p in doc["parts"] for f in p["fills"] if f["stage"] in so_far for g in f["gives"]}
-    return [r for r in stage.get("reads", []) if r not in given]
+def usable(doc: dict, template: dict | None) -> list[tuple[dict, dict]]:
+    """Every part and fill that counts with this template: not another
+    template's, and not a tool this one does not carry."""
+    return [(p, f) for p in doc["parts"] for f in p["fills"] if template is None or p is template
+            or (p["kind"] != "template" and p.get("joins", {}).get(template["id"]) != "none")]
 
 
-def dropped(doc: dict, stage: dict) -> bool:
-    """True when the next stage's parts take this one's output and all ignore it."""
-    after = doc["stages"][(doc["stages"].index(stage) + 1) % len(doc["stages"])]
-    takers = [f for p in doc["parts"] for f in p["fills"] if f["stage"] == after["id"]
-              and stage["gives"] in f["takes"] and after["gives"] in f["gives"]]
-    return bool(takers) and all(stage["gives"] in f.get("ignores", []) for f in takers)
-
-
-def stage_state(doc: dict, stage: dict, rows: list[dict]) -> str:
-    """As far along as the best part that gives its output, but no better
-    than partly there when its check or its handover is broken."""
-    states = [p["state"] for s in rows if s["main"] for p in s["parts"]]
-    if not states:
-        return "missing"
-    best = min(list(STATES).index(s) for s in states)
-    return list(STATES)[max(best, CAP) if unread(doc, stage) or dropped(doc, stage) else best]
+def progress(doc: dict, stage: dict, template: dict | None = None) -> tuple[str, list[str]]:
+    """How far along a stage is with this template, and what holds it back."""
+    art = {k: a["name"][0].lower() + a["name"][1:] if a["name"][1:2].islower() else a["name"] for k, a in doc["artefacts"].items()}
+    stages, fills = doc["stages"], usable(doc, template)
+    here = stages.index(stage)
+    after = stages[(here + 1) % len(stages)]
+    best = lambda found: min(found, key=lambda pf: RANK.index(pf[1]["state"]))  # noqa: E731
+    doing = [(p, f) for p, f in fills if f["stage"] == stage["id"] and does_stage(doc, stage, f)]
+    if not doing:
+        return "missing", ["Nothing does this yet."]
+    part, fill = best(doing)
+    state, why = fill["state"], []
+    if state != "works":
+        why.append(f"{part['name']}: {fill['gap']}" if fill.get("gap") else f"{part['name']} has not been used on real work yet.")
+    so_far = {s["id"] for s in stages[: here + 1]}
+    lacks: dict[str, list[str]] = {}
+    leans: dict[str, list[str]] = {}
+    for need in stage.get("reads", []):
+        gives = lambda pairs: [(p, f) for p, f in pairs if f["stage"] in so_far and need in f["gives"]]  # noqa: B023, E731
+        if not (found := gives(fills)):
+            lacks.setdefault("this template does not carry" if gives(usable(doc, None)) else "nothing gives yet", []).append(art[need])
+            state = max(state, "partial", key=RANK.index)
+        elif (weak := best(found))[1]["state"] != "works":
+            state = max(state, weak[1]["state"], key=RANK.index)
+            if weak[0] is not part:
+                leans.setdefault(weak[1]["state"], []).append(weak[0]["name"])
+    why += [f"Its check needs {' and '.join(names)}, which {reason}." for reason, names in lacks.items()]
+    why += [f"Its check also relies on {' and '.join(names)}, {STATES[found].lower()}." for found, names in leans.items()]
+    takers = [f for _, f in fills if f["stage"] == after["id"] and stage["gives"] in f["takes"] and does_stage(doc, after, f)]
+    if all(stage["gives"] in f.get("ignores", []) for f in takers):
+        state = max(state, "partial", key=RANK.index)
+        why.append(f"No tool in {after['name']} picks up the {art[stage['gives']]}.")
+    return state, why
 
 
 def view(doc: dict) -> dict:
     rows = slots(doc)
+    templates = [p for p in doc["parts"] if p["kind"] == "template"]
+    stages = [{**s, "slots": rows[s["id"]], "now": {t["id"]: dict(zip(("state", "why"), progress(doc, s, t))) for t in templates}} for s in doc["stages"]]
     return {
-        **{k: doc[k] for k in ("version", "artefacts", "actors", "gaps")},
-        "states": {**STATES, "missing": MISSING},
-        "stages": [{**s, "state": stage_state(doc, s, rows[s["id"]]), "unread": unread(doc, s), "dropped": dropped(doc, s), "slots": rows[s["id"]]} for s in doc["stages"]],
-        "parts": [{**{k: v for k, v in p.items() if k != "fills"}, "first": p["fills"][0]["stage"]} for p in doc["parts"]],
+        **{k: doc.get(k, []) for k in ("version", "artefacts", "actors", "routes", "review", "next", "gaps")},
+        "states": {**STATES, "missing": MISSING}, "stages": stages,
+        "parts": [{k: v for k, v in p.items() if k != "fills"} for p in doc["parts"]],
     }
 
 
@@ -238,22 +319,21 @@ def render_doc(doc: dict) -> str:
     art = {k: a["name"] for k, a in v["artefacts"].items()}
     plus = lambda ids: " + ".join(art[i] for i in ids)  # noqa: E731
     lines = [f"Version {v['version']}, drawn by `task factory:write`.", "", "```mermaid", "flowchart TB"]
-    lines += [f'  {s["id"]}["{s["name"]}<br/>{v["states"][s["state"]]}"]:::{s["state"]}' for s in v["stages"]]
+    lines += [f'  {s["id"]}["{s["name"]}"]' for s in v["stages"]]
     for a, b in zip(v["stages"], v["stages"][1:] + v["stages"][:1]):
         lines.append(f'  {a["id"]} -->|{art[a["gives"]]}| {b["id"]}')
-    lines += [
-        "  classDef works stroke-width:3px", "  classDef unproven stroke-dasharray:6 4",
-        "  classDef partial stroke-dasharray:6 4", "  classDef missing stroke:#c81a0e,stroke-dasharray:2 4", "```", "",
-        "### The stages", "", "| Stage | Takes | Gives | Passes when | Today |", "|---|---|---|---|---|",
-    ]
+    templates = [p for p in v["parts"] if p["kind"] == "template"]
+    lines += ["```", "", "### The stages", "", "| Stage | Takes | Gives | Passes when |", "|---|---|---|---|"]
     for s in v["stages"]:
         takes = " or ".join([art[s["takes"][0]], *(art[t].lower() for t in s["takes"][1:])]) if s.get("takes_any") else plus(s["takes"])
-        lines.append(f"| {s['name']} | {takes} | {art[s['gives']]} | {s['check']} | {v['states'][s['state']]} |")
-    broken = [f"- **{s['name']}**: its check needs {art[r].lower()}, which nothing gives yet." for s in v["stages"] for r in s["unread"]]
-    broken += [f"- **{a['name']} to {b['name']}**: nothing in {b['name']} picks up the {art[a['gives']].lower()}."
-               for a, b in zip(v["stages"], v["stages"][1:] + v["stages"][:1]) if a["dropped"]]
-    if broken:
-        lines += ["", "### The broken joins", "", *broken]
+        lines.append(f"| {s['name']} | {takes} | {art[s['gives']]} | {s['check']} |")
+    lines += ["", "### The routes", "", "| Kind of work | Starts with | Goes through |", "|---|---|---|"]
+    stage_name = {s["id"]: s["name"] for s in v["stages"]}
+    lines += [f"| {r['name']} | {art[r['starts_with']]} | {', '.join(stage_name[s['stage']] for s in r['steps'])} |" for r in v["routes"]]
+    lines += ["", "### How far along", "", "| Stage | " + " | ".join(t["name"] for t in templates) + " |", "|---|" + "---|" * len(templates)]
+    for s in v["stages"]:
+        cells = [f"{v['states'][s['now'][t['id']]['state']]}. {' '.join(s['now'][t['id']]['why'])}".strip() for t in templates]
+        lines.append(f"| {s['name']} | {' | '.join(cells)} |")
     lines += ["", "### The parts", "", "A row with more than one part is a choice: any of them fits.", "",
               "| Stage | Takes | Gives | Parts |", "|---|---|---|---|"]
     for s in v["stages"]:
@@ -269,19 +349,33 @@ def splice(text: str, body: str) -> str | None:
     return text[: text.index(START) + len(START)] + "\n" + body + "\n" + text[text.index(END):]
 
 
+def patched(good: dict, case: dict) -> dict:
+    doc = copy.deepcopy(good)
+    for change in case.get("changes", [case]):
+        *path, last = change["at"]
+        spot = doc
+        for step in path:
+            spot = spot[step]
+        spot[last] = change["put"]
+    return doc
+
+
 def fixture_errors() -> list[str]:
     good = json.loads((FIXTURES / "good.json").read_text(encoding="utf-8"))
     errors = [f"fixtures good.json should pass: {e}" for e in problems(good)]
     for case in json.loads((FIXTURES / "bad.json").read_text(encoding="utf-8")):
-        doc = copy.deepcopy(good)
-        *path, last = case["at"]
-        spot = doc
-        for step in path:
-            spot = spot[step]
-        spot[last] = case["put"]
-        found = problems(doc)
+        found = problems(patched(good, case))
         if not any(case["because"] in e for e in found):
             errors.append(f"fixtures bad.json: {case['case']} should fail with {case['because']!r}, got {found or 'no error'}")
+    for case in json.loads((FIXTURES / "states.json").read_text(encoding="utf-8")):
+        doc = patched(good, case)
+        found = problems(doc)
+        errors += [f"fixtures states.json: {case['case']}: {e}" for e in found]
+        if not found:
+            template = next(p for p in doc["parts"] if p["id"] == case["with"])
+            state = progress(doc, next(s for s in doc["stages"] if s["id"] == case["stage"]), template)[0]
+            if state != case["is"]:
+                errors.append(f"fixtures states.json: {case['case']} should be {case['is']!r}, got {state!r}")
     return errors
 
 
@@ -316,9 +410,8 @@ def main(argv: list[str]) -> int:
         return 1
     rows = slots(doc)
     choices = sum(len(s["parts"]) > 1 for r in rows.values() for s in r)
-    empty = [s["name"] for s in doc["stages"] if stage_state(doc, s, rows[s["id"]]) == "missing"]
-    print(f"check_factory: {len(doc['stages'])} stages, {len(doc['parts'])} parts, {choices} places where parts can be swapped; "
-          f"nothing fills {', '.join(empty) or 'no stage'}; map and docs current; checker passes its fixtures.".replace("nothing fills no stage", "every stage filled"))
+    print(f"check_factory: {len(doc['stages'])} stages, {len(doc['routes'])} routes, {len(doc['parts'])} parts, "
+          f"{choices} places where parts can be swapped; map and docs current; checker passes its fixtures.")
     return 0
 
 

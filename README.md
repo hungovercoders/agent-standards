@@ -14,10 +14,10 @@ flowchart LR
   bdd[[requirements]] -.-> discover
   api[[API and data]] -.-> specify
   cp[[commit-and-pr]] -.-> build
-  rc[[repo-ci-setup]] -.-> prove
+  rc[["repo-ci-setup, once per repo"]] -.-> prove
 ```
 
-These are the factory's stages; [docs/factory.md](docs/factory.md) shows the
+The stages of the factory, for a new outcome; [docs/factory.md](docs/factory.md) shows the
 tools at each. The skills here cover what everyone consumes. Your tone,
 tools and personal workflows stay yours.
 

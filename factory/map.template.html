@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Software factory map</title>
-<meta name="claude:search" content="An interactive map of a composable software factory, drawn from one data file. Tap a stage on a loop to see what it takes, what it gives, the check it must pass, who acts and which tools fit. A second view follows the line from stage to stage and lets you swap tools that take and give the same things. A swimlane follows one change between people, agents and systems, followed by which tools the templates carry and what is missing.">
+<meta name="claude:search" content="An interactive guide to a composable software factory, drawn from one data file. Choose a template, then tap a stage on the loop to see what it takes, what it gives, the check it must pass, the tools that fit and what holds it back. Below are the shorter routes for bugs, incidents and upkeep, what changes when a tool is swapped, what to do first and a swimlane of who does what. A second view lists every tool and gap.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600&family=Inter:wght@400;600&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#d5dbe0,#16191c);--ink:light-dark(#0c0e10,#f1f3f5);--card:light-dark(#fff,#23282d);--dim:light-dark(#454d55,#b3bcc4);--soft:light-dark(#aab3bb,#4a535b);--red:light-dark(#c81a0e,#ff6a5c)}
@@ -10,7 +10,7 @@ section{max-width:1240px;margin:auto;padding:clamp(24px,4vw,48px) max(16px,4vw)}
 h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;font-weight:600;line-height:1.1;margin:0 0 10px}
 h1{font-size:clamp(32px,5vw,48px);max-width:22ch}h2{font-size:28px}h3{font-size:24px}
 p{margin:0 0 10px;max-width:68ch}a{color:inherit}small{font-size:14px;color:var(--dim)}
-nav{display:flex;gap:18px;overflow-x:auto;margin:14px 0 0}nav a{flex:none;padding:10px 0;font-weight:600}
+nav{display:flex;flex-wrap:wrap;gap:0 18px;margin:0}nav a{padding:10px 0;font-weight:600}[hidden]{display:none!important}
 button{font:600 15px/1.2 Inter,system-ui,sans-serif;color:var(--ink);background:var(--card);border:2px solid transparent;min-height:44px;padding:8px 14px;cursor:pointer;border-radius:4px;text-align:left}
 button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 button:focus-visible,a:focus-visible,g:focus-visible{outline:3px solid var(--red);outline-offset:2px}
@@ -19,14 +19,14 @@ svg{display:block;width:100%;max-width:500px;height:auto;margin:0 auto}
 svg text{fill:var(--ink);font:600 13px Inter,system-ui,sans-serif}
 svg [role=button]{cursor:pointer}
 .panel{background:var(--card);padding:20px}
-.st{display:block;font-weight:600;color:var(--dim);margin-bottom:10px}.st.missing{color:var(--red)}
+.back{stroke-dasharray:5 4}.st{display:block;font-weight:600;color:var(--dim);margin-bottom:10px}.st.missing{color:var(--red)}
 dl{margin:0}dt{font-weight:600;margin-top:12px}dd{margin:2px 0 0;color:var(--ink)}
 .who{list-style:none;padding:0;margin:4px 0 0}.who li{padding:7px 0;border-top:1px solid var(--soft)}.who b{font-weight:600}
 .row{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}.row .end{margin-left:auto}
 .panel button{background:var(--bg)}.panel button:disabled{opacity:.45;cursor:default}
 .panel button[aria-pressed=true]{background:var(--ink)}
 .stage circle{fill:var(--ink)}.stage text{fill:var(--bg);text-anchor:middle}
-.stage.partial circle,.stage.unproven circle{fill:var(--card);stroke:var(--ink);stroke-width:3;stroke-dasharray:7 5}.stage.partial text,.stage.unproven text,.stage.missing text{fill:var(--ink)}
+.stage.partial circle,.stage.unproven circle{fill:var(--card);stroke:var(--ink);stroke-width:4}.stage.partial circle{stroke-width:3;stroke-dasharray:7 5}.stage.partial text,.stage.unproven text,.stage.missing text{fill:var(--ink)}
 .stage.missing circle{fill:var(--card);stroke:var(--red);stroke-width:4;stroke-dasharray:.1 8;stroke-linecap:round}
 .stage .pick{fill:none!important;stroke:none!important}.stage.on .pick{stroke:var(--ink)!important;stroke-width:3!important;stroke-dasharray:none!important}
 .arc{fill:none;stroke:var(--ink);stroke-width:2.5}.arc.missing{stroke:var(--red);stroke-dasharray:.1 7;stroke-width:4;stroke-linecap:round}
@@ -40,86 +40,93 @@ dl{margin:0}dt{font-weight:600;margin-top:12px}dd{margin:2px 0 0;color:var(--ink
 .thread{list-style:none;margin:0;padding:0}.thread li{position:relative;padding:0 0 18px 30px;border-left:3px solid var(--ink);margin-left:8px}.thread li:last-child{border-color:transparent;padding-bottom:0}.thread li::before{content:'';position:absolute;left:-11px;top:3px;width:19px;height:19px;border-radius:50%;background:var(--ink)}.thread b{display:block}
 @media(max-width:820px){.pair{grid-template-columns:minmax(0,1fr)}.pair{gap:16px}}
 .parts{list-style:none;padding:0;margin:4px 0 0}.parts li{padding:8px 0;border-top:1px solid var(--soft)}.parts small{display:block}
-#line{list-style:none;margin:18px 0 0;padding:0;max-width:860px}
-#line>li{position:relative;padding:0 0 0 26px;border-left:4px solid var(--ink);margin-left:8px}
-#line .pass{display:inline-block;background:var(--ink);color:var(--bg);font-weight:600;font-size:14px;padding:6px 12px;margin:12px 0 12px -26px}
-#line .card{background:var(--card);padding:16px 18px}#line h3{font-size:20px;margin:0}#line .st{margin:2px 0 0}
-.slot{border-top:1px solid var(--soft);margin-top:12px;padding-top:10px}.slot p{margin:6px 0 0}.slot .row{margin:6px 0 0}
-.slot button{background:var(--bg);border-color:var(--ink)}.slot button[aria-pressed=true]{background:var(--ink)}
-.solo,.empty{display:inline-block;font-weight:600;padding:9px 14px;border:2px solid var(--soft);border-radius:4px}.empty{border:3px dotted var(--red)}
-#line summary{font-weight:600;cursor:pointer;padding:12px 0 0;min-height:44px}
+.slot{border-top:1px solid var(--soft);margin-top:12px;padding-top:10px}.slot p{margin:6px 0 0}.slot b{display:block}
+.empty{display:inline-block;font-weight:600;padding:9px 14px;border:3px dotted var(--red);border-radius:4px}
+.steps{margin:0;padding-left:22px}.steps li{padding:5px 0}.steps li::marker{font-weight:600}
+.todo{list-style-position:inside;padding:0;margin:14px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px}.todo li{background:var(--card);padding:20px;font-weight:600}.todo p{font-weight:400;margin:6px 0 0}
+#tools h3{margin:28px 0 4px}#tools .panel{margin-top:10px;padding:4px 18px 14px}#tools .panel>p{margin:12px 0 4px}
 .wrap{overflow-x:auto;margin-top:16px}table{border-collapse:collapse;background:var(--card)}th,td{text-align:left;padding:11px 14px;border-top:1px solid var(--soft);vertical-align:top}thead th{border:0}tbody th{font-weight:600}td.none{color:var(--red);font-weight:600}
-#gaplist{padding:0;list-style:none;max-width:820px}#gaplist li{background:var(--card);padding:12px 16px;margin-top:8px}#gaplist b{display:block}
 @media(max-width:560px){th,td{padding:10px 8px;font-size:14px}}
 </style></head><body>
 <!-- factory/map.html is drawn from factory/factory.json by `task factory:write`. Edit the JSON or factory/map.template.html, never map.html. -->
+<div id="guide">
 <section id="map"><h1>The flow stays the same. The tools plug in.</h1>
-<p>Every piece of work goes round the same stages, starting with the outcome it is for. Tap a stage to see what it takes, what it gives, the check it must pass and which tools fit it today.</p>
+<p>A new idea goes from the outcome it is for, round to whether it helped. Choose what the service is built on, then tap a stage to see how it works and which tools fit it.</p>
+<nav aria-label="Sections"><a href="#outcome">Example</a><a href="#routes">Routes</a><a href="#swap">Swaps</a><a href="#next">First steps</a><a href="#actors">People</a><a href="#tools">All tools and gaps</a></nav>
+<div class="row" id="plat"></div>
 <div class="pair"><svg id="ring" viewBox="0 0 380 380" role="group" aria-label="Loop of stages, the last leading back to the first"></svg><div class="panel" id="stage" aria-live="polite"></div></div>
-<p style="margin-top:14px"><small>Filled: usable now. Dashed: partly there, or built but not proven. Red dotted: missing.</small></p>
-<nav aria-label="Sections"><a href="#swap">Swap the tools</a><a href="#outcome">Intent and outcomes</a><a href="#actors">Actors</a><a href="#joins">What the templates carry</a><a href="#gaps">What is missing</a></nav></section>
-
-<section id="swap"><h2>Swap a tool without changing the flow</h2>
-<p>Two tools fit the same place when they take the same things and give the same things. Choose a template to see which stages use it, and which tools it does not carry yet.</p>
-<div class="row" id="plat"></div><p id="same" aria-live="polite"></p><ol id="line"></ol></section>
+<p style="margin-top:14px"><small>Filled: usable now. Solid ring: built, not proven. Dashed: partly there. Red dots: missing.</small></p></section>
 
 <section id="outcome"><h2>Green checks prove it works, not that it was worth building</h2>
 <p>The checks answer “did we build what we agreed?” Only the intent can answer “did it help?” So the intent comes first and travels with the work.</p>
 <div class="pair"><div class="panel"><h3>Fewer missed appointments</h3><span class="st">An example intent, with made-up numbers</span><dl><dt>For whom</dt><dd>The front desk, who lose paid slots</dd><dt>Measure</dt><dd>Share of appointments missed</dd><dt>From and to</dt><dd>12% today, 6% wanted</dd><dt>Check on</dt><dd>Three months after going live</dd><dt>Must not get worse</dt><dd>Complaints about too many messages</dd><dt>Stop if</dt><dd>No change after two attempts</dd></dl></div>
 <ol class="thread"><li><b>Discover</b>Drop any rule that does not serve the outcome.</li><li><b>Specify</b>The feature’s “So that” line names the outcome. The spec also says which event records a missed appointment, so it can be counted.</li><li><b>Plan</b>Build first the slice most likely to move the number: one reminder, a day before.</li><li><b>Prove</b>CI checks the reminder is sent and the event is published.</li><li><b>Run</b>The live service counts missed appointments.</li><li><b>Learn</b>Compare with 12% and 6%. Continue, change or stop.</li></ol></div></section>
 
+<section id="routes"><h2>Only a new outcome goes all the way round</h2>
+<p>Other work joins where it needs to and leaves out what it does not. Nothing goes live without being proven. Tap a kind of work to follow it.</p>
+<div class="row" id="kinds"></div>
+<div class="pair"><svg id="lines" role="group" aria-label="The stages each kind of work goes through"></svg><div><div class="panel" id="route" aria-live="polite"></div><div class="panel" style="margin-top:12px"><h3>Who has to look at it</h3><dl><dt>Always a person</dt><dd id="person"></dd><dt>May go through on green checks</dt><dd id="lighter"></dd></dl></div></div></div></section>
+
+<section id="swap"><h2>Swap a tool without changing the flow</h2>
+<p>Two tools can be swapped when they take the same things and give the same things. The template is the biggest swap. Change it and these stages change; the rest stay as they are.</p>
+<div class="row" id="plat2"></div><div class="pair"><div class="panel" id="uses" aria-live="polite"></div><div class="panel" id="choices"></div></div></section>
+
+<section id="next"><h2>What to do first</h2><ol class="todo" id="todo"></ol></section>
+
 <section id="actors"><h2>Who does what</h2>
 <p>Follow one change from the outcome it is for to the check that it worked. Step through it, or tap an actor to see their part. These are roles, so one person can hold several.</p>
 <div class="row" id="chips"></div>
 <div class="pair"><svg id="swim" role="group" aria-label="Swimlanes showing one change passing between the actors, step by step"></svg><div><div class="panel" id="step" aria-live="polite"></div><div class="panel" id="actor" aria-live="polite" style="margin-top:12px"></div></div></div></section>
 
-<section id="joins"><h2>What the templates carry</h2>
+</div>
+<div id="tools" hidden><section><p><a href="#map">Back to the guide</a></p><h1>Every tool and gap</h1>
+<p>For whoever looks after the factory. Tools listed together fit the same place. Once-per-repo setup and specialist skills are not here; they are in the skill catalog.</p>
+<h2 style="margin-top:28px">What the templates carry</h2>
 <p>A new service starts from a template, so a tool only comes for free once the templates carry it.</p>
-<div class="wrap"><table id="grid"></table></div><ul class="parts" id="why" style="max-width:820px;margin-top:16px"></ul></section>
-
-<section id="gaps"><h2>What is missing, stage by stage</h2><ul id="gaplist"></ul>
-<p style="margin-top:18px"><small id="ver"></small></p></section>
+<div class="wrap"><table id="grid"></table></div><ul class="parts" id="why" style="max-width:820px;margin-top:16px"></ul>
+<div id="all"></div><p style="margin-top:28px"><a href="#map">Back to the guide</a></p><p><small id="ver"></small></p></section></div>
 <script>{
 const F=/*FACTORY*/null;
 const $=i=>document.getElementById(i),esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const press=(root,sel,fn)=>root.querySelectorAll(sel).forEach(e=>{const f=()=>fn(e.dataset.k);e.addEventListener('click',f);if(e.tagName!=='BUTTON')e.addEventListener('keydown',v=>{if(v.key==='Enter'||v.key===' '){v.preventDefault();f()}})});
 const mark=(root,sel,k)=>root.querySelectorAll(sel).forEach(e=>{const y=e.dataset.k===String(k);e.classList.toggle('on',y);e.setAttribute('aria-pressed',y)});
-const S=F.stages,n=S.length,P=Object.fromEntries(F.parts.map(p=>[p.id,p])),art=ids=>ids.map(i=>esc(F.artefacts[i].name)).join(' + '),low=ids=>art(ids).replace(/(^|\+ )([A-Z])(?=[^A-Z])/g,(_,a,b)=>a+b.toLowerCase()),word=s=>F.states[s],at0=i=>(i*360/n-90)*Math.PI/180;
-const takes=s=>s.takes_any?s.takes.map((t,i)=>i?low([t]):art([t])).join(' or '):art(s.takes),holes=(s,i)=>[...s.unread.map(r=>`Its check needs ${low([r])}, which nothing gives yet.`),...(s.dropped?[`Nothing in ${esc(S[(i+1)%n].name)} picks up the ${low([s.gives])}.`]:[])];
-const link=p=>`<a href="${esc(P[p].url)}">${esc(P[p].name)}</a>`,issue=f=>f.issue?` <a href="${esc(f.issue)}">See the issue</a>.`:'';
-
-let h='<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--ink)"/></marker><marker id="r" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--red)"/></marker></defs>';
-S.forEach((s,i)=>{const p=d=>{const a=at0(i)+d*Math.PI/180;return(190+142*Math.cos(a)).toFixed(1)+' '+(190+142*Math.sin(a)).toFixed(1)},m=s.state==='missing';h+=`<path class="arc ${m?'missing':''}" marker-end="url(#${m?'r':'a'})" d="M${p(16)}A142 142 0 0 1 ${p(360/n-14.5)}"/>`});
-S.forEach((s,i)=>{const x=190+142*Math.cos(at0(i)),y=190+142*Math.sin(at0(i));h+=`<g class="stage ${s.state}" role="button" tabindex="0" data-k="${i}" aria-label="${esc(s.name)}, ${word(s.state)}"><circle class="pick" cx="${x}" cy="${y}" r="39"/><circle cx="${x}" cy="${y}" r="33"/><text x="${x}" y="${y+4.5}">${esc(s.name)}</text></g>`});
-$('ring').innerHTML=h+'<text id="mid1" x="190" y="188"></text><text id="mid2" x="190" y="210"></text>';
+const S=F.stages,n=S.length,P=Object.fromEntries(F.parts.map(p=>[p.id,p])),T=F.parts.filter(p=>p.kind==='template');
+const art=ids=>ids.map(i=>esc(F.artefacts[i].name)).join(' + '),low=ids=>art(ids).replace(/(^|\+ )([A-Z])(?=[^A-Z])/g,(_,a,b)=>a+b.toLowerCase()),word=s=>F.states[s],at0=i=>(i*360/n-90)*Math.PI/180;
+const takes=s=>s.takes_any?s.takes.map((t,i)=>i?low([t]):art([t])).join(' or '):art(s.takes),link=p=>`<a href="${esc(P[p].url)}">${esc(P[p].name)}</a>`,and=a=>a.length>1?a.slice(0,-1).join(', ')+' and '+a[a.length-1]:a.join('');
 const actorName=id=>F.actors.find(a=>a.id===id).name;
-const stage=(k,url)=>{k=+k;const s=S[k],nx=S[(k+1)%n],pv=S[(k+n-1)%n];mark($('ring'),'.stage',k);$('mid1').textContent=s.name;$('mid2').textContent=word(s.state);
-const main=s.slots.filter(x=>x.main).flatMap(x=>x.parts),help=s.slots.filter(x=>!x.main).flatMap(x=>x.parts.map(p=>({...p,gives:x.gives})));
-$('stage').innerHTML=`<h3>${esc(s.name)}</h3><span class="st ${s.state}">${word(s.state)}</span><p>${esc(s.asks)}</p><dl><dt>Takes</dt><dd>${takes(s)}</dd><dt>Gives to ${esc(nx.name)}</dt><dd>${art([s.gives])}. <small>${esc(F.artefacts[s.gives].is)}.</small></dd><dt>Must pass</dt><dd>${esc(s.check)}</dd>${holes(s,k).length?`<dt>Broken join</dt><dd>${holes(s,k).join(' ')}</dd>`:''}<dt>Who acts</dt><dd>${[...new Set(s.who.map(w=>actorName(w.actor)))].map(esc).join(', ')}</dd><dt>Tools that do this today</dt></dl><ul class="parts">${main.map(p=>`<li><b>${link(p.part)}</b><small>${word(p.state)}. ${esc(p.gap||'')}${issue(p)}</small></li>`).join('')||'<li><span class="empty">Nothing yet</span></li>'}</ul>${help.length?`<dl><dt>Tools that help</dt></dl><ul class="parts">${help.map(p=>`<li><b>${link(p.part)}</b><small>Gives ${low(p.gives)}. ${esc(p.gap||'')}${issue(p)}</small></li>`).join('')}</ul>`:''}<div class="row"><button id="pv">Back to ${esc(pv.name)}</button><button id="nx" class="end">Next: ${esc(nx.name)}</button></div>`;
+let on=T[0].id,cur=0,h;const now=s=>s.now[on],fits=p=>P[p].kind!=='template'||p===on,lacks=p=>P[p].joins&&P[p].joins[on]==='none';
+
+const ring=()=>{h='<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--ink)"/></marker></defs>';
+S.forEach((s,i)=>{const p=d=>{const a=at0(i)+d*Math.PI/180;return(190+142*Math.cos(a)).toFixed(1)+' '+(190+142*Math.sin(a)).toFixed(1)};h+=`<path class="arc" marker-end="url(#a)" d="M${p(16)}A142 142 0 0 1 ${p(360/n-14.5)}"/>`});
+S.forEach((s,i)=>{const x=190+142*Math.cos(at0(i)),y=190+142*Math.sin(at0(i)),st=now(s).state;h+=`<g class="stage ${st}" role="button" tabindex="0" data-k="${i}" aria-label="${esc(s.name)}, ${word(st)}"><circle class="pick" cx="${x}" cy="${y}" r="39"/><circle cx="${x}" cy="${y}" r="33"/><text x="${x}" y="${y+4.5}">${esc(s.name)}</text></g>`});
+$('ring').innerHTML=h+'<text id="mid1" x="190" y="188"></text><text id="mid2" x="190" y="210"></text>';press($('ring'),'.stage',k=>stage(k,1))};
+const stage=(k,url)=>{cur=k=+k;const s=S[k],w=now(s),nx=S[(k+1)%n],pv=S[(k+n-1)%n];mark($('ring'),'.stage',k);$('mid1').textContent=s.name;$('mid2').textContent=word(w.state);
+const names=m=>[...new Set(s.slots.filter(x=>x.main===m).flatMap(x=>x.parts).map(p=>p.part))].filter(fits),main=names(true),help=names(false).filter(p=>!main.includes(p)),list=a=>a.map(p=>link(p)+(lacks(p)?' <small>(not in this template)</small>':'')).join(', ');
+$('stage').innerHTML=`<h3>${esc(s.name)}</h3><span class="st ${w.state}">${word(w.state)}</span><p>${esc(s.asks)}</p><dl><dt>Takes</dt><dd>${takes(s)}</dd><dt>Gives to ${esc(nx.name)}</dt><dd>${art([s.gives])}. <small>${esc(F.artefacts[s.gives].is)}.</small></dd><dt>Must pass</dt><dd>${esc(s.check)}</dd><dt>Who acts</dt><dd>${[...new Set(s.who.map(w=>actorName(w.actor)))].map(esc).join(', ')}</dd><dt>Tools that do it</dt><dd>${list(main)||'<span class="empty">Nothing yet</span>'}</dd>${help.length?`<dt>Tools that help</dt><dd>${list(help)}</dd>`:''}</dl>${w.why.length?`<details style="margin-top:12px"><summary style="font-weight:600;cursor:pointer;padding:10px 0">What holds it back</summary><ul class="parts">${w.why.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>`:''}<div class="row"><button id="pv">Back to ${esc(pv.name)}</button><button id="nx" class="end">Next: ${esc(nx.name)}</button></div>`;
 const hop=(id,i)=>$(id).onclick=()=>{stage(i,1);$(id).focus({preventScroll:true})};hop('pv',(k+n-1)%n);hop('nx',(k+1)%n);
 if(url)try{history.replaceState(null,'','#'+s.id)}catch(e){}};
-press($('ring'),'.stage',k=>stage(k,1));
-const fromHash=()=>S.findIndex(s=>s.id===location.hash.slice(1));
-stage(Math.max(0,fromHash()));addEventListener('hashchange',()=>{const i=fromHash();if(i>=0)stage(i)});
 
-const all=S.flatMap(s=>s.slots),T=F.parts.filter(p=>p.kind==='template');all.forEach(x=>x.pick=0);
-const slot=(x,i)=>{const p=x.parts[x.pick];return`<div class="slot"><small>${x.main?'Takes '+low(x.takes)+', gives '+low(x.gives):'Also gives '+low(x.gives)}</small>${!p?'<div class="row"><span class="empty">Nothing fills this yet</span></div>':`<div class="row">${x.parts.length>1?x.parts.map((q,j)=>`<button data-k="${i}:${j}" aria-pressed="${j===x.pick}">${esc(P[q.part].name)}</button>`).join(''):`<span class="solo">${esc(P[p.part].name)}</span>`}</div><p>${esc(p.does)}${lacks(p.part,on)?` <b>The ${esc(on.name)} does not carry it yet.</b>`:''}</p>`}</div>`};
-const lacks=(q,on)=>on&&P[q].joins&&P[q].joins[on.id]==='none';let on;
-const choose=id=>all.forEach(x=>{const j=x.parts.findIndex(p=>p.part===id);if(j>=0)x.pick=j});
-const line=()=>{on=T.find(t=>all.every(x=>!x.parts.some(p=>p.part===t.id)||x.parts[x.pick].part===t.id));const open=[...$('line').querySelectorAll('details')].map(d=>d.open);let d=0;
-$('line').innerHTML=S.map(s=>{const m=s.slots.filter(x=>x.main),o=s.slots.filter(x=>!x.main);return`<li><span class="pass">${art([S[(S.indexOf(s)+n-1)%n].gives])}${S.indexOf(s)?'':', or '+low(s.takes.filter(t=>F.artefacts[t].external))}</span><div class="card"><h3>${esc(s.name)}</h3><span class="st ${s.state}">${word(s.state)}</span>${m.map(x=>slot(x,all.indexOf(x))).join('')}${o.length?`<details ${open[d++]?'open':''}><summary>${o.length} more that help${o.some(x=>x.parts.length>1)?', with a choice':''}</summary>${o.map(x=>slot(x,all.indexOf(x))).join('')}</details>`:''}</div></li>`}).join('')+`<li style="border-color:transparent"><span class="pass">${art([S[n-1].gives])}, back to ${esc(S[0].name)}</span></li>`;
-mark($('plat'),'button',on&&on.id);
-const c=on?S.filter(s=>s.slots.some(x=>x.parts.some(p=>p.part===on.id))).map(s=>s.name):[];
-const no=on?F.parts.filter(p=>lacks(p.id,on)).map(p=>p.name):[],and=a=>a.length>1?a.slice(0,-1).join(', ')+' and '+a[a.length-1]:a.join('');
-$('same').textContent=on?`${and(c)} use it. The other ${n-c.length} stages do not depend on the choice.${no.length?` It does not carry ${and(no)} yet.`:''}`:'You have mixed parts that belong to more than one template. The flow still holds, but a real service would keep to one.';
-press($('line'),'button',k=>{const[i,j]=k.split(':').map(Number);all[i].pick=j;line();$('line').querySelector(`button[data-k="${k}"]`).focus({preventScroll:true})})};
-$('plat').innerHTML=T.map(t=>`<button data-k="${t.id}" aria-pressed="false">${esc(t.name)}</button>`).join('');
-press($('plat'),'button',k=>{choose(k);line()});if(T[0])choose(T[0].id);line();
+const swap=()=>{const t=P[on],mine=S.flatMap(s=>s.slots.flatMap(x=>x.parts.filter(p=>p.part===on).map(p=>({s,x,p})))),used=[...new Set(mine.map(m=>m.s.name))],no=F.parts.filter(p=>lacks(p.id)).map(p=>p.name);
+$('uses').innerHTML=`<h3>${esc(t.name)}</h3><p>Used in ${and(used)}. ${and(S.map(s=>s.name).filter(x=>!used.includes(x)))} do not change.${no.length?` It does not carry ${esc(and(no))}.`:''}</p>`+mine.map(m=>`<div class="slot"><b>${esc(m.s.name)}: gives ${low(m.x.gives)}</b><p>${esc(m.p.does)}</p></div>`).join('')};
+const pick=id=>{on=id;for(const i of['plat','plat2'])mark($(i),'button',on);ring();stage(cur);swap()};
+for(const i of['plat','plat2']){$(i).innerHTML=T.map(t=>`<button data-k="${t.id}" aria-pressed="false">${esc(t.name)}</button>`).join('');press($(i),'button',pick)}
+const other=S.flatMap(s=>s.slots.filter(x=>x.parts.length>1&&x.parts.some(p=>P[p.part].kind!=='template')).map(x=>({s,x})));
+$('choices').innerHTML='<h3>Smaller swaps</h3><p>Any one of these fits its place.</p>'+other.map(({s,x})=>`<div class="slot"><b>${art(x.gives.slice(0,1))}</b><small>In ${esc(s.name)}, from ${low(x.takes)}</small><p>${x.parts.map(p=>link(p.part)).join(' or ')}</p></div>`).join('');
+
+const R=F.routes,rx=i=>124+i*(232/(R.length-1)),ry=i=>52+i*46,rowOf=id=>S.findIndex(s=>s.id===id),LH=ry(n-1)+26;
+$('lines').setAttribute('viewBox',`0 0 380 ${LH}`);
+$('lines').innerHTML=S.map((s,i)=>`<text x="0" y="${ry(i)+4.5}">${esc(s.name)}</text><line x1="72" x2="380" y1="${ry(i)}" y2="${ry(i)}" stroke="var(--soft)"/>`).join('')+R.map((r,i)=>{const x=rx(i),y=r.steps.map(t=>ry(rowOf(t.stage)));let g='';y.forEach((b,j)=>{const a=y[j-1];if(!j)return;g+=b>a?`<path class="go" d="M${x} ${a}V${b}"/>`:`<path class="go back" marker-end="url(#a)" d="M${x-11} ${a}C${x-26} ${a} ${x-26} ${b} ${x-12} ${b}"/>`});
+return`<g class="lane route" role="button" tabindex="0" data-k="${i}" aria-label="${esc(r.name)}"><rect x="${x-29}" y="0" width="58" height="${LH}"/><text x="${x}" y="20">${esc(r.short)}</text>${g}${[...new Set(y)].map(v=>`<circle cx="${x}" cy="${v}" r="9" fill="var(--ink)"/>`).join('')}</g>`}).join('');
+$('kinds').innerHTML=R.map((r,i)=>`<button data-k="${i}" aria-pressed="false">${esc(r.name)}</button>`).join('');
+const route=k=>{const r=R[k];mark($('lines'),'.route',k);mark($('kinds'),'button',k);$('route').innerHTML=`<h3>${esc(r.name)}</h3><span class="st">Starts with ${low([r.starts_with])}</span><p>${esc(r.when)}</p><ol class="steps">${r.steps.map(t=>`<li><b>${esc(S[rowOf(t.stage)].name)}.</b> ${esc(t.does)}</li>`).join('')}</ol>`};
+press($('lines'),'.route',route);press($('kinds'),'button',route);route(Math.min(1,R.length-1));
+$('person').textContent=F.review.person;$('lighter').textContent=F.review.lighter;
+$('todo').innerHTML=F.next.map(x=>`<li><a href="${esc(x.url)}">${esc(x.do)}</a><p>${esc(x.why)}</p></li>`).join('');
 
 const A=F.actors,W=S.flatMap(s=>s.who.map(w=>({...w,stage:s,a:A.findIndex(a=>a.id===w.actor)}))),m=W.length,H=62+(m-1)*51+27;
 const X=i=>32+i*(316/(A.length-1)),Y=i=>62+i*51;$('swim').setAttribute('viewBox',`0 0 380 ${H}`);
 h=A.map((a,i)=>`<g class="lane" role="button" tabindex="0" data-k="${i}" aria-label="${esc(a.name)}"><rect x="${X(i)-26}" y="0" width="52" height="${H}"/><text x="${X(i)}" y="22">${esc(a.short)}</text><line x1="${X(i)}" y1="34" x2="${X(i)}" y2="${H-4}"/></g>`).join('');
-W.forEach((t,i)=>{if(i){const x=X(W[i-1].a),z=X(t.a),y=Y(i-1);h+=`<path class="go ${t.stage.state==='missing'?'missing':''}" d="M${x} ${y+13}V${y+25}H${z}V${Y(i)-13}"/>`}});
+W.forEach((t,i)=>{if(i){const x=X(W[i-1].a),z=X(t.a),y=Y(i-1);h+=`<path class="go" d="M${x} ${y+13}V${y+25}H${z}V${Y(i)-13}"/>`}});
 A.forEach((a,i)=>{if(!a.joins)return;const j=W.findIndex(w=>w.stage.id===a.joins);h+=`<path class="go" stroke-dasharray="5 4" d="M${X(i)} ${Y(j)-38}V${Y(j)}H${X(W[j].a)+14}"/><circle cx="${X(i)}" cy="${Y(j)-45}" r="6" fill="var(--ink)"/>`});
 W.forEach((t,i)=>{const x=X(t.a),y=Y(i),l=t.a>=A.length/2-.5;h+=`<g class="step" role="button" tabindex="0" data-k="${i}" aria-label="Step ${i+1}: ${esc(A[t.a].name)}, ${esc(t.step)}"><rect x="${l?x-140:x-16}" y="${y-18}" width="156" height="36" fill="transparent"/><circle class="dot" cx="${x}" cy="${y}" r="13"/><text class="n" x="${x}" y="${y+4.3}">${i+1}</text><text class="lab" x="${l?x-19:x+19}" y="${y+4.3}" text-anchor="${l?'end':'start'}">${esc(t.step)}</text></g>`});
 $('swim').innerHTML=h;
@@ -135,6 +142,9 @@ const J=F.parts.filter(p=>p.joins),say={joined:'Carried',partial:'Own copy',none
 $('grid').innerHTML=`<thead><tr><th scope="col">Tool</th>${T.map(t=>`<th scope="col">${esc(t.name)}</th>`).join('')}</tr></thead><tbody>${J.map(p=>`<tr><th scope="row">${link(p.id)}</th>${T.map(t=>`<td class="${p.joins[t.id]}">${say[p.joins[t.id]]}</td>`).join('')}</tr>`).join('')}</tbody>`;
 $('why').innerHTML=J.filter(p=>p.join_gap).map(p=>`<li><b>${esc(p.name)}</b> <small>${esc(p.join_gap)}</small></li>`).join('');
 
-$('gaplist').innerHTML=S.map(s=>{const g=[...holes(s,S.indexOf(s)),...F.gaps.filter(x=>x.stage===s.id).map(x=>esc(x.gap)),...s.slots.flatMap(x=>x.parts.filter(p=>p.gap).map(p=>`${esc(P[p.part].name)}: ${esc(p.gap)}${issue(p)}`)),...F.parts.filter(p=>p.join_gap&&p.first===s.id).map(p=>`${esc(p.name)} in the templates: ${esc(p.join_gap)}`)];return g.length?`<li><b>${esc(s.name)}</b>${g.map(x=>`<p style="margin:6px 0 0">${x}</p>`).join('')}</li>`:''}).join('');
+$('all').innerHTML=S.map(s=>{const g=F.gaps.filter(x=>x.stage===s.id);return`<h3>${esc(s.name)}</h3>${s.slots.map(x=>`<div class="panel"><p><small>Takes ${low(x.takes)}, gives ${low(x.gives)}</small></p><ul class="parts">${x.parts.map(p=>`<li><b>${link(p.part)}</b>. ${word(p.state)}. ${esc(p.does)}${p.gap?`<small>${esc(p.gap)}${p.issue?` <a href="${esc(p.issue)}">See the issue</a>.`:''}</small>`:''}</li>`).join('')||'<li><span class="empty">Nothing yet</span></li>'}</ul></div>`).join('')}${g.length?`<div class="panel"><p><b>No tool covers this</b></p><ul class="parts">${g.map(x=>`<li>${esc(x.gap)}</li>`).join('')}</ul></div>`:''}`}).join('');
 $('ver').textContent=`Drawn from factory.json, version ${F.version}.`;
+
+const go=()=>{const id=location.hash.slice(1),i=rowOf(id),all=id==='tools',was=$('tools').hidden;$('tools').hidden=!all;$('guide').hidden=all;if(i>=0)stage(i);if(all)scrollTo(0,0);else if(!was&&$(id))$(id).scrollIntoView()};
+pick(on);go();addEventListener('hashchange',go);
 }</script></body></html>

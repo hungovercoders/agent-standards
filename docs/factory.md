@@ -20,10 +20,15 @@ stay in the tools.
   what it takes and what it gives. Two parts that take the same and give
   the same in one stage can be swapped.
 - A part that gives a stage's own output does the stage. Any other part in
-  it helps. A stage is as far along as the best part that does it, but no
-  better than partly there when its check needs something nothing gives, or
-  when the next stage does not pick up its output.
-- A part that should take something but does not yet lists it in `ignores`.
+  it helps. A stage is as far along as the best part that does it, held back
+  by the weakest thing its check reads, and by a next stage that does not
+  pick up its output. It is worked out for each template, and a tool the
+  template does not carry does not count.
+- A part that asks again for what it should have been handed, or never
+  looks at it, lists it in `ignores`.
+- A **route** is the way one kind of work goes. Only a new outcome visits
+  every stage. A stage marked `never_skip` is on every route.
+- `review` says which changes always need a person. Nothing enforces it yet.
 - Something that `carries_over` is made on one lap and used on the next.
 
 ## Changing it
@@ -38,11 +43,16 @@ stay in the tools.
 |---|---|
 | add a tool | a new entry in `parts`, with a `fills` for each stage it works in |
 | swap a tool | add the new part with the same `takes` and `gives`, then remove the old one |
-| record progress | the `state` of the part: `works`, `unproven` (built, never used for real) or `partial`. Anything but `works` needs a `gap` |
+| record progress | the `state` of the part: `works`, `unproven` (built, never used for real) or `partial`, which needs a `gap` |
 | say a template now carries a tool | that tool's `joins` |
 | show a broken handover | `ignores` on the part that should take it |
 | record a gap no part covers | `gaps` |
-| change the flow itself | `stages`, with a decision record: every part depends on it |
+| change what to do first | `next` |
+| change the flow itself | `stages` or `routes`, with a decision record: every part depends on it |
+
+A tool goes on the map when ordinary work passes through it. Setup done once
+per repo, such as `repo-ci-setup`, and specialist skills stay in
+[the catalog](catalog.md).
 
 Tickets point to the scenarios in the spec and do not restate them, so each
 rule is written once.
@@ -54,19 +64,19 @@ give different results, so they are different artefacts.
 ## The flow today
 
 <!-- factory:start -->
-Version 0.2.0, drawn by `task factory:write`.
+Version 0.3.0, drawn by `task factory:write`.
 
 ```mermaid
 flowchart TB
-  intent["Intent<br/>Partly there"]:::partial
-  discover["Discover<br/>Partly there"]:::partial
-  specify["Specify<br/>Partly there"]:::partial
-  plan["Plan<br/>Partly there"]:::partial
-  build["Build<br/>Usable now"]:::works
-  prove["Prove<br/>Partly there"]:::partial
-  release["Release<br/>Built, not proven"]:::unproven
-  run["Run<br/>Partly there"]:::partial
-  learn["Learn<br/>Built, not proven"]:::unproven
+  intent["Intent"]
+  discover["Discover"]
+  specify["Specify"]
+  plan["Plan"]
+  build["Build"]
+  prove["Prove"]
+  release["Release"]
+  run["Run"]
+  learn["Learn"]
   intent -->|Outcome| discover
   discover -->|Rules and examples| specify
   specify -->|Approved spec| plan
@@ -76,32 +86,45 @@ flowchart TB
   release -->|Running version| run
   run -->|Signals| learn
   learn -->|Verdict| intent
-  classDef works stroke-width:3px
-  classDef unproven stroke-dasharray:6 4
-  classDef partial stroke-dasharray:6 4
-  classDef missing stroke:#c81a0e,stroke-dasharray:2 4
 ```
 
 ### The stages
 
-| Stage | Takes | Gives | Passes when | Today |
-|---|---|---|---|---|
-| Intent | A need or verdict | Outcome | The outcome has a measure, a starting point, a target, a date and a source for its evidence, and one named owner has agreed it. | Partly there |
-| Discover | Outcome | Rules and examples | Every rule has an example and serves the outcome, and every open question has someone to answer it. | Partly there |
-| Specify | Rules and examples | Approved spec | The spec passes its own checks, says how the outcome's number will be counted, and the owner has tried a mock of it and approved it. | Partly there |
-| Plan | Approved spec | Tickets | Each ticket can go live alone, and points to the scenarios it makes pass without restating them. | Partly there |
-| Build | Tickets + Approved spec | Draft change | The approach was written down before the code, the one command that means done passes on the author's machine, and the spec has not been edited to get there. | Usable now |
-| Prove | Draft change + Approved spec | Proven change | Every check passes away from the author's machine, a person has reviewed the change against its ticket, and it cannot be merged otherwise. | Partly there |
-| Release | Proven change | Running version | The running version passes a smoke test, and the version before it can be brought back. | Built, not proven |
-| Run | Running version | Signals | Every service target is measured, an alarm reaches a person, and the outcome's own number is being counted. | Partly there |
-| Learn | Signals + Outcome | Verdict | The result has been compared with the outcome on its date, and its owner has decided to continue, change or stop. | Built, not proven |
+| Stage | Takes | Gives | Passes when |
+|---|---|---|---|
+| Intent | A need or verdict | Outcome | The outcome has a date, a source for its evidence, and either a number to move or a clear test of done. One named owner has agreed it. |
+| Discover | Outcome | Rules and examples | Every rule has an example and serves the outcome, and every open question has someone to answer it. |
+| Specify | Rules and examples + Outcome | Approved spec | The spec passes its own checks, says how the outcome will be counted, and the owner has tried a mock of it and approved it. |
+| Plan | Approved spec | Tickets | Each ticket can go live alone, and points to the scenarios it makes pass without restating them. |
+| Build | Tickets + Approved spec | Draft change | The approach was written down before the code, the one command that means done passes on the author's machine, and the spec has not been edited to get there. |
+| Prove | Draft change + Approved spec + Tickets | Proven change | Every check passes away from the author's machine, the change has had the review its risk asks for, and it cannot be merged otherwise. |
+| Release | Proven change | Running version | The running version answers real requests, and sends real events if it has any, as its contracts say. The version before it can be brought back. |
+| Run | Running version + Service targets | Signals | Every service target is measured, an alarm reaches a person, and the outcome's own number is being counted. |
+| Learn | Signals + Outcome | Verdict | The result has been compared with the outcome on its date, and its owner has decided to continue, change or stop. |
 
-### The broken joins
+### The routes
 
-- **Run**: its check needs outcome count, which nothing gives yet.
-- **Intent to Discover**: nothing in Discover picks up the outcome.
-- **Discover to Specify**: nothing in Specify picks up the rules and examples.
-- **Specify to Plan**: nothing in Plan picks up the approved spec.
+| Kind of work | Starts with | Goes through |
+|---|---|---|
+| New outcome | A need | Intent, Discover, Specify, Plan, Build, Prove, Release, Run, Learn |
+| Everyday job | Sorted request | Plan, Build, Prove, Release, Run |
+| Bug | Sorted request | Specify, Build, Prove, Release, Run |
+| Incident | Signals | Run, Release, Specify, Build, Prove, Release, Run |
+| Upkeep | An upgrade | Build, Prove, Release, Run |
+
+### How far along
+
+| Stage | AWS API template | Cloudflare API template |
+|---|---|---|
+| Intent | Partly there. linear-objectives has not been used on real work yet. No tool in Discover picks up the outcome. | Partly there. linear-objectives has not been used on real work yet. No tool in Discover picks up the outcome. |
+| Discover | Partly there. requirements-to-gherkin: It never asks which outcome the rules serve. No tool in Specify picks up the rules and examples. | Partly there. requirements-to-gherkin: It never asks which outcome the rules serve. No tool in Specify picks up the rules and examples. |
+| Specify | Partly there. write-spec: It does not pick up the page of rules and examples, so questions get asked twice. No tool in Plan picks up the approved spec. | Partly there. write-spec: It does not pick up the page of rules and examples, so questions get asked twice. No tool in Plan picks up the approved spec. |
+| Plan | Partly there. linear-issue: It does not know about the spec. A ticket restates its acceptance criteria when it should point to the scenarios. | Partly there. linear-issue: It does not know about the spec. A ticket restates its acceptance criteria when it should point to the scenarios. |
+| Build | Built, not proven. Its check also relies on linear-deliver, built, not proven. | Built, not proven. Its check also relies on linear-deliver, built, not proven. |
+| Prove | Partly there. GitHub rules: Not switched on. None of the eight repos we checked on 29 December 2026 had a protected main branch, and the rules ask for no approval. Its check needs quality results, which this template does not carry. Its check also relies on api-standard, partly there. Its check also relies on linear-deliver, built, not proven. | Partly there. GitHub rules: Not switched on. None of the eight repos we checked on 29 December 2026 had a protected main branch, and the rules ask for no approval. Its check needs quality results, which this template does not carry. Its check also relies on api-standard, partly there. Its check also relies on linear-deliver, built, not proven. |
+| Release | Built, not proven. AWS API template: No real deploy is recorded yet. Its check also relies on apic and evic, built, not proven. | Partly there. Cloudflare API template: No real deploy is recorded yet, and the pipeline runs no smoke test after one. Its check needs request results and event results, which this template does not carry. |
+| Run | Partly there. AWS API template: No alarm has fired on a live service, as far as the repo shows. Its check needs outcome count, which nothing gives yet. | Partly there. Cloudflare API template: No alert has fired on a live service, as far as the repo shows. Its check needs outcome count, which nothing gives yet. |
+| Learn | Partly there. linear-objectives: Someone has to look up each final number. No tool in Intent picks up the verdict. | Partly there. linear-objectives: Someone has to look up each final number. No tool in Intent picks up the verdict. |
 
 ### The parts
 
@@ -112,33 +135,36 @@ A row with more than one part is a choice: any of them fits.
 | Intent | A need + Score + Service report | Outcome | linear-objectives (built, not proven) |
 | Intent | A need | Outcome | linear-initiative (built, not proven) |
 | Discover | Outcome | Rules and examples | requirements-to-gherkin (partly there) |
-| Specify | Rules and examples | Approved spec | write-spec (partly there) **or** sysspec (partly there) |
-| Specify | Approved spec | Mock | sysspec (usable now) **or** AWS API template (usable now) **or** Cloudflare API template (usable now) **or** apic (usable now) |
+| Discover | A need | Work plan | linear-project (built, not proven) |
+| Specify | Rules and examples | Draft spec + Approved spec | write-spec (partly there) **or** sysspec (partly there) |
+| Specify | Draft spec | Mock | sysspec (usable now) **or** AWS API template (usable now) **or** Cloudflare API template (usable now) **or** apic (usable now) |
 | Specify | Rules and examples | Scenarios | requirements-to-gherkin (usable now) **or** gherkin-feature-authoring (usable now) |
-| Specify | Rules and examples | Service targets | write-nfrs (usable now) |
+| Specify | Rules and examples | Service targets | write-nfrs (partly there) |
 | Specify | Approved spec | Pinned spec | sysspec (partly there) |
 | Specify | Rules and examples | HTTP contract | openapi-authoring (usable now) |
 | Specify | Rules and examples | Event contract | asyncapi-authoring (usable now) |
 | Specify | Rules and examples | Data contract | odcs-authoring (usable now) |
 | Plan | Work plan + Approved spec | Tickets | linear-issue (partly there) |
 | Plan | Approved spec | Tickets | work-breakdown (partly there) |
-| Plan | Outcome | Work plan | linear-project (built, not proven) |
+| Plan | Work plan + Outcome | Work plan | linear-project (built, not proven) |
 | Build | Tickets + Approved spec | Draft change | AWS API template (usable now) **or** Cloudflare API template (usable now) |
 | Build | Tickets + Pinned spec | Draft change | sysspec (partly there) |
-| Build | Quality results | Draft change | slopstopper-steward (usable now) |
 | Build | Tickets | Approach | linear-deliver (built, not proven) |
 | Build | Draft change | Change note | commit-and-pr (usable now) |
+| Build | An upgrade | Draft change | slopstopper-steward (usable now) |
+| Build | Quality results | Draft change | slopstopper-steward (built, not proven) |
 | Prove | Draft change + Test results | Proven change | GitHub rules (partly there) |
 | Prove | Draft change + Approved spec | Test results | AWS API template (usable now) **or** Cloudflare API template (usable now) |
 | Prove | Draft change + Tickets | Ticket review | linear-deliver (built, not proven) |
 | Prove | Draft change | Quality results | slopstopper (usable now) |
-| Prove | Draft change | Standard results | api-standard (usable now) |
+| Prove | Draft change | Standard results | api-standard (partly there) |
 | Release | Proven change | Running version | AWS API template (built, not proven) **or** Cloudflare API template (built, not proven) |
+| Release | Running version | Way back | AWS API template (built, not proven) **or** Cloudflare API template (built, not proven) |
 | Release | Running version + HTTP contract | Request results | apic (built, not proven) |
 | Release | Running version + Event contract | Event results | evic (built, not proven) |
 | Run | Running version | Signals | AWS API template (built, not proven) **or** Cloudflare API template (built, not proven) |
 | Run | Signals | Service report | linear-service-level-check (built, not proven) |
-| Learn | Signals + Outcome | Verdict | linear-project (built, not proven) |
-| Learn | Signals + Outcome | Score | linear-objectives (built, not proven) |
-| Learn | Signals | A need | linear-triage (built, not proven) |
+| Run | Signals | Sorted request | linear-triage (built, not proven) |
+| Learn | Signals + Outcome | Score + Verdict | linear-objectives (built, not proven) |
+| Learn | Signals + Outcome | Score | linear-project (partly there) |
 <!-- factory:end -->

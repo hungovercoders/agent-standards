@@ -11,9 +11,13 @@
   "actors": [{ "id": "maker", "name": "Maker", "short": "Maker", "kind": "Person", "part": "Makes", "decides": "How", "not": "Why" }],
   "stages": [
     { "id": "decide", "name": "Decide", "asks": "What?", "takes": ["need", "thing"], "gives": "spec", "check": "Agreed", "who": [{ "actor": "maker", "step": "Decides", "does": "Decides" }] },
-    { "id": "make", "name": "Make", "asks": "Does it work?", "takes": ["spec"], "reads": ["label"], "gives": "thing", "check": "Works", "who": [{ "actor": "maker", "step": "Makes", "does": "Makes" }] }
+    { "id": "make", "name": "Make", "asks": "Does it work?", "takes": ["spec"], "never_skip": true, "reads": ["label"], "gives": "thing", "check": "Works", "who": [{ "actor": "maker", "step": "Makes", "does": "Makes" }] }
+  ],
+  "routes": [
+    { "id": "all", "name": "All", "short": "All", "starts_with": "need", "when": "Always", "steps": [{ "stage": "decide", "does": "Decide" }, { "stage": "make", "does": "Make" }] }
   ],
   "parts": [
+    { "id": "pad", "name": "Pad", "kind": "tool", "url": "https://example.com", "fills": [{ "stage": "decide", "takes": ["thing"], "gives": ["spec"], "state": "works", "does": "Decides" }] },
     { "id": "red", "name": "Red press", "kind": "template", "url": "https://example.com", "fills": [{ "stage": "make", "takes": ["spec"], "gives": ["thing", "label"], "state": "works", "does": "Presses" }] },
     { "id": "probe", "name": "Probe", "kind": "tool", "url": "https://example.com", "fills": [{ "stage": "make", "takes": ["contract"], "gives": ["thing"], "state": "partial", "gap": "Slow", "does": "Probes" }], "joins": { "red": "none" }, "join_gap": "Not wired" }
   ],
