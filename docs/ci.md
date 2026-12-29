@@ -29,6 +29,10 @@ ruleset, which requires a check with that exact name.
 - `task check:json` (`scripts/check_json.py`): every JSON file parses, so a
   broken ruleset or settings template fails here rather than in an
   admin's terminal.
+- `task check:factory` (`scripts/check_factory.py`): the stages in
+  `factory/factory.json` form a closed loop and name no tool, every part
+  takes and gives things its stage knows, unfinished parts say what is
+  missing, and the map and tables drawn from the file are current.
 
 `check_skills.py`, `check_context.py`, `catalog.py`, `install_skills.py`,
 `new_skill.py` and `bootstrap.sh` come from

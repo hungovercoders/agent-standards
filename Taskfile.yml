@@ -67,13 +67,14 @@ tasks:
       - "{{if eq OS \"darwin\"}}caffeinate -i {{end}}{{.PYTHON}} scripts/eval_skills.py {{.NAME}} {{.MODEL}}"
 
   check:
-    desc: Run all checks (skill best practices, context size, JSON validity, the API standard, the marketplace)
+    desc: Run all checks (skill best practices, context size, JSON validity, the API standard, the marketplace, the factory)
     cmds:
       - task: check:skills
       - task: check:context
       - task: check:json
       - task: check:standard
       - task: check:marketplace
+      - task: check:factory
 
   check:skills:
     desc: Validate every skill against skill best practices
@@ -116,6 +117,16 @@ tasks:
     desc: Rewrite the family plugins in .claude-plugin/marketplace.json and the evidence table in docs/catalog.md
     cmds:
       - "{{.PYTHON}} scripts/check_marketplace.py --write"
+
+  check:factory:
+    desc: Check the factory file - the flow is a closed loop that names no tool, every part fits its stage, and the map and tables drawn from it are current
+    cmds:
+      - "{{.PYTHON}} scripts/check_factory.py"
+
+  factory:write:
+    desc: Redraw factory/map.html and the tables in docs/factory.md from factory/factory.json
+    cmds:
+      - "{{.PYTHON}} scripts/check_factory.py --write"
 
   pre-commit:
     desc: Fast checks run by the pre-commit git hook

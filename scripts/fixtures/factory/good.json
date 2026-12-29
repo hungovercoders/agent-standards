@@ -1,0 +1,21 @@
+{
+  "version": "0.1.0",
+  "never_in_stages": ["Acme"],
+  "artefacts": {
+    "need": { "name": "Need", "is": "A problem", "external": true },
+    "spec": { "name": "Spec", "is": "What to make", "holds": ["contract"] },
+    "contract": { "name": "Contract", "is": "What it answers" },
+    "thing": { "name": "Thing", "is": "What was made" },
+    "label": { "name": "Label", "is": "What it is called" }
+  },
+  "actors": [{ "id": "maker", "name": "Maker", "short": "Maker", "kind": "Person", "part": "Makes", "decides": "How", "not": "Why" }],
+  "stages": [
+    { "id": "decide", "name": "Decide", "asks": "What?", "takes": ["need", "thing"], "gives": "spec", "check": "Agreed", "who": [{ "actor": "maker", "step": "Decides", "does": "Decides" }] },
+    { "id": "make", "name": "Make", "asks": "Does it work?", "takes": ["spec"], "gives": "thing", "check": "Works", "who": [{ "actor": "maker", "step": "Makes", "does": "Makes" }] }
+  ],
+  "parts": [
+    { "id": "red", "name": "Red press", "kind": "template", "url": "https://example.com", "fills": [{ "stage": "make", "takes": ["spec"], "gives": ["thing", "label"], "state": "works", "does": "Presses" }] },
+    { "id": "probe", "name": "Probe", "kind": "tool", "url": "https://example.com", "fills": [{ "stage": "make", "takes": ["contract"], "gives": ["thing"], "state": "partial", "gap": "Slow", "does": "Probes" }], "joins": { "red": "none" }, "join_gap": "Not wired" }
+  ],
+  "gaps": [{ "stage": "decide", "gap": "Nothing helps" }]
+}
