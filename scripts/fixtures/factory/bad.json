@@ -11,5 +11,7 @@
   { "case": "a state nobody defined", "at": ["parts", 1, "fills", 0, "state"], "put": "soon", "because": "state must be one of" },
   { "case": "a join to a template that does not exist", "at": ["parts", 1, "joins"], "put": { "blue": "none" }, "because": "joins must name every template" },
   { "case": "a stage nobody acts in", "at": ["stages", 0, "who"], "put": [], "because": "nobody acts in it" },
-  { "case": "an id used twice", "at": ["parts", 1, "id"], "put": "red", "because": "id is used twice" }
+  { "case": "an id used twice", "at": ["parts", 1, "id"], "put": "red", "because": "id is used twice" },
+  { "case": "a result nothing uses", "at": ["stages", 1, "reads"], "put": [], "because": "nothing takes it and no check reads it" },
+  { "case": "a part that ignores what it takes and claims to work", "at": ["parts", 0, "fills", 0, "ignores"], "put": ["spec"], "because": "so it does not work yet" }
 ]

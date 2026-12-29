@@ -60,7 +60,7 @@ dl{margin:0}dt{font-weight:600;margin-top:12px}dd{margin:2px 0 0;color:var(--ink
 <nav aria-label="Sections"><a href="#swap">Swap the tools</a><a href="#outcome">Intent and outcomes</a><a href="#actors">Actors</a><a href="#joins">What the templates carry</a><a href="#gaps">What is missing</a></nav></section>
 
 <section id="swap"><h2>Swap a tool without changing the flow</h2>
-<p>Two tools fit the same place when they take the same things and give the same things. Choose a template and watch which stages change.</p>
+<p>Two tools fit the same place when they take the same things and give the same things. Choose a template to see which stages use it, and which tools it does not carry yet.</p>
 <div class="row" id="plat"></div><p id="same" aria-live="polite"></p><ol id="line"></ol></section>
 
 <section id="outcome"><h2>Green checks prove it works, not that it was worth building</h2>
@@ -85,6 +85,7 @@ const $=i=>document.getElementById(i),esc=t=>String(t).replace(/[&<>"]/g,c=>({'&
 const press=(root,sel,fn)=>root.querySelectorAll(sel).forEach(e=>{const f=()=>fn(e.dataset.k);e.addEventListener('click',f);if(e.tagName!=='BUTTON')e.addEventListener('keydown',v=>{if(v.key==='Enter'||v.key===' '){v.preventDefault();f()}})});
 const mark=(root,sel,k)=>root.querySelectorAll(sel).forEach(e=>{const y=e.dataset.k===String(k);e.classList.toggle('on',y);e.setAttribute('aria-pressed',y)});
 const S=F.stages,n=S.length,P=Object.fromEntries(F.parts.map(p=>[p.id,p])),art=ids=>ids.map(i=>esc(F.artefacts[i].name)).join(' + '),low=ids=>art(ids).replace(/(^|\+ )([A-Z])(?=[^A-Z])/g,(_,a,b)=>a+b.toLowerCase()),word=s=>F.states[s],at0=i=>(i*360/n-90)*Math.PI/180;
+const takes=s=>s.takes_any?s.takes.map((t,i)=>i?low([t]):art([t])).join(' or '):art(s.takes),holes=(s,i)=>[...s.unread.map(r=>`Its check needs ${low([r])}, which nothing gives yet.`),...(s.dropped?[`Nothing in ${esc(S[(i+1)%n].name)} picks up the ${low([s.gives])}.`]:[])];
 const link=p=>`<a href="${esc(P[p].url)}">${esc(P[p].name)}</a>`,issue=f=>f.issue?` <a href="${esc(f.issue)}">See the issue</a>.`:'';
 
 let h='<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--ink)"/></marker><marker id="r" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--red)"/></marker></defs>';
@@ -94,7 +95,7 @@ $('ring').innerHTML=h+'<text id="mid1" x="190" y="188"></text><text id="mid2" x=
 const actorName=id=>F.actors.find(a=>a.id===id).name;
 const stage=(k,url)=>{k=+k;const s=S[k],nx=S[(k+1)%n],pv=S[(k+n-1)%n];mark($('ring'),'.stage',k);$('mid1').textContent=s.name;$('mid2').textContent=word(s.state);
 const main=s.slots.filter(x=>x.main).flatMap(x=>x.parts),help=s.slots.filter(x=>!x.main).flatMap(x=>x.parts.map(p=>({...p,gives:x.gives})));
-$('stage').innerHTML=`<h3>${esc(s.name)}</h3><span class="st ${s.state}">${word(s.state)}</span><p>${esc(s.asks)}</p><dl><dt>Takes</dt><dd>${art(s.takes)}</dd><dt>Gives to ${esc(nx.name)}</dt><dd>${art([s.gives])}. <small>${esc(F.artefacts[s.gives].is)}.</small></dd><dt>Must pass</dt><dd>${esc(s.check)}</dd><dt>Who acts</dt><dd>${[...new Set(s.who.map(w=>actorName(w.actor)))].map(esc).join(', ')}</dd><dt>Tools that do this today</dt></dl><ul class="parts">${main.map(p=>`<li><b>${link(p.part)}</b><small>${word(p.state)}. ${esc(p.gap||'')}${issue(p)}</small></li>`).join('')||'<li><span class="empty">Nothing yet</span></li>'}</ul>${help.length?`<dl><dt>Tools that help</dt></dl><ul class="parts">${help.map(p=>`<li><b>${link(p.part)}</b><small>Gives ${low(p.gives)}. ${esc(p.gap||'')}${issue(p)}</small></li>`).join('')}</ul>`:''}<div class="row"><button id="pv">Back to ${esc(pv.name)}</button><button id="nx" class="end">Next: ${esc(nx.name)}</button></div>`;
+$('stage').innerHTML=`<h3>${esc(s.name)}</h3><span class="st ${s.state}">${word(s.state)}</span><p>${esc(s.asks)}</p><dl><dt>Takes</dt><dd>${takes(s)}</dd><dt>Gives to ${esc(nx.name)}</dt><dd>${art([s.gives])}. <small>${esc(F.artefacts[s.gives].is)}.</small></dd><dt>Must pass</dt><dd>${esc(s.check)}</dd>${holes(s,k).length?`<dt>Broken join</dt><dd>${holes(s,k).join(' ')}</dd>`:''}<dt>Who acts</dt><dd>${[...new Set(s.who.map(w=>actorName(w.actor)))].map(esc).join(', ')}</dd><dt>Tools that do this today</dt></dl><ul class="parts">${main.map(p=>`<li><b>${link(p.part)}</b><small>${word(p.state)}. ${esc(p.gap||'')}${issue(p)}</small></li>`).join('')||'<li><span class="empty">Nothing yet</span></li>'}</ul>${help.length?`<dl><dt>Tools that help</dt></dl><ul class="parts">${help.map(p=>`<li><b>${link(p.part)}</b><small>Gives ${low(p.gives)}. ${esc(p.gap||'')}${issue(p)}</small></li>`).join('')}</ul>`:''}<div class="row"><button id="pv">Back to ${esc(pv.name)}</button><button id="nx" class="end">Next: ${esc(nx.name)}</button></div>`;
 const hop=(id,i)=>$(id).onclick=()=>{stage(i,1);$(id).focus({preventScroll:true})};hop('pv',(k+n-1)%n);hop('nx',(k+1)%n);
 if(url)try{history.replaceState(null,'','#'+s.id)}catch(e){}};
 press($('ring'),'.stage',k=>stage(k,1));
@@ -102,13 +103,15 @@ const fromHash=()=>S.findIndex(s=>s.id===location.hash.slice(1));
 stage(Math.max(0,fromHash()));addEventListener('hashchange',()=>{const i=fromHash();if(i>=0)stage(i)});
 
 const all=S.flatMap(s=>s.slots),T=F.parts.filter(p=>p.kind==='template');all.forEach(x=>x.pick=0);
-const slot=(x,i)=>{const p=x.parts[x.pick];return`<div class="slot"><small>${x.main?'Takes '+low(x.takes)+', gives '+low(x.gives):'Also gives '+low(x.gives)}</small>${!p?'<div class="row"><span class="empty">Nothing fills this yet</span></div>':`<div class="row">${x.parts.length>1?x.parts.map((q,j)=>`<button data-k="${i}:${j}" aria-pressed="${j===x.pick}">${esc(P[q.part].name)}</button>`).join(''):`<span class="solo">${esc(P[p.part].name)}</span>`}</div><p>${esc(p.does)}</p>`}</div>`};
+const slot=(x,i)=>{const p=x.parts[x.pick];return`<div class="slot"><small>${x.main?'Takes '+low(x.takes)+', gives '+low(x.gives):'Also gives '+low(x.gives)}</small>${!p?'<div class="row"><span class="empty">Nothing fills this yet</span></div>':`<div class="row">${x.parts.length>1?x.parts.map((q,j)=>`<button data-k="${i}:${j}" aria-pressed="${j===x.pick}">${esc(P[q.part].name)}</button>`).join(''):`<span class="solo">${esc(P[p.part].name)}</span>`}</div><p>${esc(p.does)}${lacks(p.part,on)?` <b>The ${esc(on.name)} does not carry it yet.</b>`:''}</p>`}</div>`};
+const lacks=(q,on)=>on&&P[q].joins&&P[q].joins[on.id]==='none';let on;
 const choose=id=>all.forEach(x=>{const j=x.parts.findIndex(p=>p.part===id);if(j>=0)x.pick=j});
-const line=()=>{const open=[...$('line').querySelectorAll('details')].map(d=>d.open);let d=0;
+const line=()=>{on=T.find(t=>all.every(x=>!x.parts.some(p=>p.part===t.id)||x.parts[x.pick].part===t.id));const open=[...$('line').querySelectorAll('details')].map(d=>d.open);let d=0;
 $('line').innerHTML=S.map(s=>{const m=s.slots.filter(x=>x.main),o=s.slots.filter(x=>!x.main);return`<li><span class="pass">${art([S[(S.indexOf(s)+n-1)%n].gives])}${S.indexOf(s)?'':', or '+low(s.takes.filter(t=>F.artefacts[t].external))}</span><div class="card"><h3>${esc(s.name)}</h3><span class="st ${s.state}">${word(s.state)}</span>${m.map(x=>slot(x,all.indexOf(x))).join('')}${o.length?`<details ${open[d++]?'open':''}><summary>${o.length} more that help${o.some(x=>x.parts.length>1)?', with a choice':''}</summary>${o.map(x=>slot(x,all.indexOf(x))).join('')}</details>`:''}</div></li>`}).join('')+`<li style="border-color:transparent"><span class="pass">${art([S[n-1].gives])}, back to ${esc(S[0].name)}</span></li>`;
-const on=T.find(t=>all.every(x=>!x.parts.some(p=>p.part===t.id)||x.parts[x.pick].part===t.id));mark($('plat'),'button',on&&on.id);
+mark($('plat'),'button',on&&on.id);
 const c=on?S.filter(s=>s.slots.some(x=>x.parts.some(p=>p.part===on.id))).map(s=>s.name):[];
-$('same').textContent=on?`${c.slice(0,-1).join(', ')} and ${c[c.length-1]} use it. The other ${n-c.length} stages stay exactly the same.`:'You have mixed parts from more than one template. The flow still holds, but a real service would keep to one.';
+const no=on?F.parts.filter(p=>lacks(p.id,on)).map(p=>p.name):[],and=a=>a.length>1?a.slice(0,-1).join(', ')+' and '+a[a.length-1]:a.join('');
+$('same').textContent=on?`${and(c)} use it. The other ${n-c.length} stages do not depend on the choice.${no.length?` It does not carry ${and(no)} yet.`:''}`:'You have mixed parts that belong to more than one template. The flow still holds, but a real service would keep to one.';
 press($('line'),'button',k=>{const[i,j]=k.split(':').map(Number);all[i].pick=j;line();$('line').querySelector(`button[data-k="${k}"]`).focus({preventScroll:true})})};
 $('plat').innerHTML=T.map(t=>`<button data-k="${t.id}" aria-pressed="false">${esc(t.name)}</button>`).join('');
 press($('plat'),'button',k=>{choose(k);line()});if(T[0])choose(T[0].id);line();
@@ -132,6 +135,6 @@ const J=F.parts.filter(p=>p.joins),say={joined:'Carried',partial:'Own copy',none
 $('grid').innerHTML=`<thead><tr><th scope="col">Tool</th>${T.map(t=>`<th scope="col">${esc(t.name)}</th>`).join('')}</tr></thead><tbody>${J.map(p=>`<tr><th scope="row">${link(p.id)}</th>${T.map(t=>`<td class="${p.joins[t.id]}">${say[p.joins[t.id]]}</td>`).join('')}</tr>`).join('')}</tbody>`;
 $('why').innerHTML=J.filter(p=>p.join_gap).map(p=>`<li><b>${esc(p.name)}</b> <small>${esc(p.join_gap)}</small></li>`).join('');
 
-$('gaplist').innerHTML=S.map(s=>{const g=[...F.gaps.filter(x=>x.stage===s.id).map(x=>esc(x.gap)),...s.slots.flatMap(x=>x.parts.filter(p=>p.gap).map(p=>`${esc(P[p.part].name)}: ${esc(p.gap)}${issue(p)}`))];return g.length?`<li><b>${esc(s.name)}</b>${g.map(x=>`<p style="margin:6px 0 0">${x}</p>`).join('')}</li>`:''}).join('');
+$('gaplist').innerHTML=S.map(s=>{const g=[...holes(s,S.indexOf(s)),...F.gaps.filter(x=>x.stage===s.id).map(x=>esc(x.gap)),...s.slots.flatMap(x=>x.parts.filter(p=>p.gap).map(p=>`${esc(P[p.part].name)}: ${esc(p.gap)}${issue(p)}`)),...F.parts.filter(p=>p.join_gap&&p.first===s.id).map(p=>`${esc(p.name)} in the templates: ${esc(p.join_gap)}`)];return g.length?`<li><b>${esc(s.name)}</b>${g.map(x=>`<p style="margin:6px 0 0">${x}</p>`).join('')}</li>`:''}).join('');
 $('ver').textContent=`Drawn from factory.json, version ${F.version}.`;
 }</script></body></html>

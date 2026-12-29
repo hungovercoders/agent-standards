@@ -11,7 +11,7 @@
   "actors": [{ "id": "maker", "name": "Maker", "short": "Maker", "kind": "Person", "part": "Makes", "decides": "How", "not": "Why" }],
   "stages": [
     { "id": "decide", "name": "Decide", "asks": "What?", "takes": ["need", "thing"], "gives": "spec", "check": "Agreed", "who": [{ "actor": "maker", "step": "Decides", "does": "Decides" }] },
-    { "id": "make", "name": "Make", "asks": "Does it work?", "takes": ["spec"], "gives": "thing", "check": "Works", "who": [{ "actor": "maker", "step": "Makes", "does": "Makes" }] }
+    { "id": "make", "name": "Make", "asks": "Does it work?", "takes": ["spec"], "reads": ["label"], "gives": "thing", "check": "Works", "who": [{ "actor": "maker", "step": "Makes", "does": "Makes" }] }
   ],
   "parts": [
     { "id": "red", "name": "Red press", "kind": "template", "url": "https://example.com", "fills": [{ "stage": "make", "takes": ["spec"], "gives": ["thing", "label"], "state": "works", "does": "Presses" }] },

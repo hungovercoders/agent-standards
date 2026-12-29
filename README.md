@@ -10,15 +10,16 @@ Code, Codex and GitHub Copilot.
 
 ```mermaid
 flowchart LR
-  idea([Idea]) --> ticket[Ticket] --> code[Code] --> commit[Commit] --> pr[Pull request] --> ci[CI] --> ship([Shipped])
-  cp[[commit-and-pr]] -.-> commit & pr
-  rc[[repo-ci-setup]] -.-> ci
-  doc[[instructions-doctor]] -.->|every agent reads the same rules| code
+  intent([Intent]) --> discover[Discover] --> specify[Specify] --> plan[Plan] --> build[Build] --> prove[Prove] --> release[Release] --> run[Run] --> learn([Learn])
+  bdd[[requirements]] -.-> discover
+  api[[API and data]] -.-> specify
+  cp[[commit-and-pr]] -.-> build
+  rc[[repo-ci-setup]] -.-> prove
 ```
 
-Commits, PRs and CI are the covered stages: used every day, consumed by
-everyone, with conventions nobody has to invent. Your tone, tools and
-personal workflows stay yours.
+These are the factory's stages; [docs/factory.md](docs/factory.md) shows the
+tools at each. The skills here cover what everyone consumes. Your tone,
+tools and personal workflows stay yours.
 
 ## Install in two minutes
 

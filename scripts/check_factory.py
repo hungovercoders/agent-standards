@@ -11,13 +11,17 @@ what it takes and what it gives. This check fails when:
 - a stage, artefact or actor names a tool or a vendor;
 - a part takes something nothing has made by that stage, or uses an unknown
   stage, artefact, state or template;
-- an artefact is described but never used;
-- a part that is not finished does not say what is missing.
+- an artefact is described but never given, or given and never used: no stage
+  or part takes it and no stage's check `reads` it;
+- a part that is not finished does not say what is missing, or one that
+  `ignores` something it should take claims to work.
 
 A stage no part fills is not an error. It is a gap, and the map shows it.
 
 From the file it works out which parts can be swapped (same stage, same
-takes, same gives) and how far along each stage is, then draws
+takes, same gives) and how far along each stage is. A stage is no better
+than partly there when something its check reads is given by no part, or
+when the next stage's parts all ignore what it gives. It then draws
 factory/map.html (from factory/map.template.html) and the generated part of
 docs/factory.md. The check fails when either is stale; `task factory:write`
 redraws them. It also runs itself on scripts/fixtures/factory: good.json
@@ -48,6 +52,7 @@ STATES = {"works": "Usable now", "unproven": "Built, not proven", "partial": "Pa
 MISSING = "Missing"
 JOINS = {"joined", "partial", "none"}
 KINDS = {"skill", "tool", "template", "rules"}
+CAP = list(STATES).index("partial")
 STAGE_TEXT = ("name", "asks", "check")
 ACTOR_TEXT = ("name", "short", "kind", "part", "decides", "not")
 
@@ -91,7 +96,7 @@ def problems(doc: dict) -> list[str]:
     for i, stage in enumerate(stages):
         sid = f"stage {stage.get('id')}"
         errors += [f"{sid}: {k} is empty" for k in missing_text(stage, STAGE_TEXT)]
-        errors += known(sid, stage.get("takes", []) + [stage.get("gives", "")])
+        errors += known(sid, stage.get("takes", []) + stage.get("reads", []) + [stage.get("gives", "")])
         before = stages[i - 1]
         if before.get("gives") not in stage.get("takes", []):
             errors.append(f"{sid}: does not take {before.get('gives')!r}, which {before.get('id')} gives, so the loop is broken")
@@ -114,7 +119,7 @@ def problems(doc: dict) -> list[str]:
     def opened(ids: set[str]) -> set[str]:
         return ids | {h for i in ids for h in artefacts.get(i, {}).get("holds", [])}
 
-    ready = opened({a for a, v in artefacts.items() if v.get("external")} | {stages[-1].get("gives", "")})
+    ready = opened({a for a, v in artefacts.items() if v.get("external") or v.get("carries_over")} | {stages[-1].get("gives", "")})
     have: dict[str, set[str]] = {}
     for stage in stages:
         ready = opened(ready | {stage.get("gives", "")} | {
@@ -138,6 +143,11 @@ def problems(doc: dict) -> list[str]:
             for need in fill.get("takes", []):
                 if need in artefacts and need not in have[fill["stage"]]:
                     errors.append(f"{where}: takes {need!r}, which nothing has given by then")
+            for skipped in fill.get("ignores", []):
+                if skipped not in fill.get("takes", []):
+                    errors.append(f"{where}: ignores {skipped!r}, which it does not take")
+                if fill.get("state") == "works":
+                    errors.append(f"{where}: ignores {skipped!r}, so it does not work yet")
             if fill.get("state") not in STATES:
                 errors.append(f"{where}: state must be one of {', '.join(STATES)}")
             elif fill["state"] != "works" and not fill.get("gap"):
@@ -151,7 +161,12 @@ def problems(doc: dict) -> list[str]:
     for gap in doc.get("gaps", []):
         if gap.get("stage") not in order or not gap.get("gap"):
             errors.append(f"gaps: each needs a known stage and a gap, not {gap}")
+    fills = [f for p in parts for f in p.get("fills", [])]
+    given = {g for f in fills for g in f.get("gives", [])} | {s.get("gives") for s in stages}
+    wanted = {t for f in fills for t in f.get("takes", [])} | {t for s in stages for t in s.get("takes", []) + s.get("reads", [])}
     errors += [f"artefact {a}: nothing takes or gives it" for a in artefacts if a not in used]
+    errors += [f"artefact {a}: is given, but nothing takes it and no check reads it" for a in artefacts
+               if a in given and a not in opened(wanted)]
     return errors
 
 
@@ -176,10 +191,30 @@ def slots(doc: dict) -> dict[str, list[dict]]:
     return found
 
 
-def stage_state(rows: list[dict]) -> str:
-    """A stage is as far along as the best part that gives its output."""
+def unread(doc: dict, stage: dict) -> list[str]:
+    """What a stage's check reads that no part gives, here or earlier."""
+    ids = [s["id"] for s in doc["stages"]]
+    so_far = ids[: ids.index(stage["id"]) + 1]
+    given = {g for p in doc["parts"] for f in p["fills"] if f["stage"] in so_far for g in f["gives"]}
+    return [r for r in stage.get("reads", []) if r not in given]
+
+
+def dropped(doc: dict, stage: dict) -> bool:
+    """True when the next stage's parts take this one's output and all ignore it."""
+    after = doc["stages"][(doc["stages"].index(stage) + 1) % len(doc["stages"])]
+    takers = [f for p in doc["parts"] for f in p["fills"] if f["stage"] == after["id"]
+              and stage["gives"] in f["takes"] and after["gives"] in f["gives"]]
+    return bool(takers) and all(stage["gives"] in f.get("ignores", []) for f in takers)
+
+
+def stage_state(doc: dict, stage: dict, rows: list[dict]) -> str:
+    """As far along as the best part that gives its output, but no better
+    than partly there when its check or its handover is broken."""
     states = [p["state"] for s in rows if s["main"] for p in s["parts"]]
-    return min(states, key=list(STATES).index) if states else "missing"
+    if not states:
+        return "missing"
+    best = min(list(STATES).index(s) for s in states)
+    return list(STATES)[max(best, CAP) if unread(doc, stage) or dropped(doc, stage) else best]
 
 
 def view(doc: dict) -> dict:
@@ -187,8 +222,8 @@ def view(doc: dict) -> dict:
     return {
         **{k: doc[k] for k in ("version", "artefacts", "actors", "gaps")},
         "states": {**STATES, "missing": MISSING},
-        "stages": [{**s, "state": stage_state(rows[s["id"]]), "slots": rows[s["id"]]} for s in doc["stages"]],
-        "parts": [{k: v for k, v in p.items() if k != "fills"} for p in doc["parts"]],
+        "stages": [{**s, "state": stage_state(doc, s, rows[s["id"]]), "unread": unread(doc, s), "dropped": dropped(doc, s), "slots": rows[s["id"]]} for s in doc["stages"]],
+        "parts": [{**{k: v for k, v in p.items() if k != "fills"}, "first": p["fills"][0]["stage"]} for p in doc["parts"]],
     }
 
 
@@ -212,7 +247,13 @@ def render_doc(doc: dict) -> str:
         "### The stages", "", "| Stage | Takes | Gives | Passes when | Today |", "|---|---|---|---|---|",
     ]
     for s in v["stages"]:
-        lines.append(f"| {s['name']} | {plus(s['takes'])} | {art[s['gives']]} | {s['check']} | {v['states'][s['state']]} |")
+        takes = " or ".join([art[s["takes"][0]], *(art[t].lower() for t in s["takes"][1:])]) if s.get("takes_any") else plus(s["takes"])
+        lines.append(f"| {s['name']} | {takes} | {art[s['gives']]} | {s['check']} | {v['states'][s['state']]} |")
+    broken = [f"- **{s['name']}**: its check needs {art[r].lower()}, which nothing gives yet." for s in v["stages"] for r in s["unread"]]
+    broken += [f"- **{a['name']} to {b['name']}**: nothing in {b['name']} picks up the {art[a['gives']].lower()}."
+               for a, b in zip(v["stages"], v["stages"][1:] + v["stages"][:1]) if a["dropped"]]
+    if broken:
+        lines += ["", "### The broken joins", "", *broken]
     lines += ["", "### The parts", "", "A row with more than one part is a choice: any of them fits.", "",
               "| Stage | Takes | Gives | Parts |", "|---|---|---|---|"]
     for s in v["stages"]:
@@ -275,7 +316,7 @@ def main(argv: list[str]) -> int:
         return 1
     rows = slots(doc)
     choices = sum(len(s["parts"]) > 1 for r in rows.values() for s in r)
-    empty = [s["name"] for s in doc["stages"] if stage_state(rows[s["id"]]) == "missing"]
+    empty = [s["name"] for s in doc["stages"] if stage_state(doc, s, rows[s["id"]]) == "missing"]
     print(f"check_factory: {len(doc['stages'])} stages, {len(doc['parts'])} parts, {choices} places where parts can be swapped; "
           f"nothing fills {', '.join(empty) or 'no stage'}; map and docs current; checker passes its fixtures.".replace("nothing fills no stage", "every stage filled"))
     return 0
