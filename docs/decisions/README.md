@@ -19,3 +19,4 @@ stays readable.
 | why docs have budgets and explicit routes | Read [0008](0008-docs-budgets-and-routes.md) first |
 | why GitHub settings live as files applied by a task | Read [0009](0009-github-config-as-code.md) first |
 | why there is one API standard, and how a skill gets into the marketplace | Read [0010](0010-api-standard-and-marketplace.md) first |
+| why the factory is described in one file whose stages name no tool | Read [0011](0011-factory-file.md) first |

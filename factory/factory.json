@@ -1,0 +1,382 @@
+{
+  "$comment": "The software factory in one file (decision 0011). `stages`, `artefacts` and `actors` say how work flows and never name a tool. `parts` are the tools: each says which stage it works in, what it takes and what it gives. A stage also `reads` what its check needs to see. Two parts that take and give the same things in the same stage can be swapped. `routes` say which stages each kind of work goes through. `next` is what to do first. `task factory:write` draws the map from this file; docs/factory.md says how to change it.",
+  "version": "0.4.0",
+  "never_in_stages": ["AWS", "Cloudflare", "Lambda", "GitHub", "Linear", "Claude", "Codex", "Copilot", "Terraform", "Wrangler", "Jira", "Slack", "OpenAPI", "AsyncAPI", "Gherkin"],
+  "artefacts": {
+    "need": { "name": "A need", "is": "A problem or an opportunity someone has noticed", "external": true },
+    "upgrade": { "name": "An upgrade", "is": "A newer version of a tool or library the service uses", "external": true },
+    "outcome": { "name": "Outcome", "is": "What should be better, for whom, by when, and where the evidence comes from. Either a number with a starting point and a target, or a promise with a clear test of done" },
+    "examples": { "name": "Rules and examples", "is": "One page of rules, each with real examples, and the questions still open" },
+    "draft-spec": { "name": "Draft spec", "is": "Scenarios, contracts and service targets written down, but not agreed yet", "holds": ["scenarios", "http-contract", "event-contract", "data-contract", "service-targets"] },
+    "spec": { "name": "Approved spec", "is": "Scenarios (the rules, written as examples a machine can run), contracts and service targets that the owner has agreed", "standing": true, "holds": ["scenarios", "http-contract", "event-contract", "data-contract", "service-targets"] },
+    "scenarios": { "name": "Scenarios", "is": "The rules, written as examples a machine can run" },
+    "http-contract": { "name": "HTTP contract", "is": "Every request the service answers, and how" },
+    "event-contract": { "name": "Event contract", "is": "Every message the service sends or receives" },
+    "data-contract": { "name": "Data contract", "is": "The data the service keeps for others, and its quality rules" },
+    "service-targets": { "name": "Service targets", "is": "How fast, available, private and cheap it must be" },
+    "mock": { "name": "Mock", "is": "The draft spec answering as if it were built, so the owner can try it before agreeing" },
+    "pinned-spec": { "name": "Pinned spec", "is": "One released version of the spec, which a build names exactly" },
+    "idea": { "name": "Idea", "is": "Something worth exploring, with one lead and a question to answer" },
+    "work-plan": { "name": "Work plan", "is": "An idea we have committed to, with one lead, dates, and how it should move the outcome" },
+    "tickets": { "name": "Tickets", "is": "Small pieces of work that can each go live alone. Each points to the scenarios it makes pass, or says that none change", "carries_over": true },
+    "approach": { "name": "Written approach", "is": "How a ticket will be built and tested, written on it before the code" },
+    "change": { "name": "Draft change", "is": "Code and tests for one ticket, open for others to see" },
+    "change-note": { "name": "Change note", "is": "What changed, why, how to test it and what could break" },
+    "test-results": { "name": "Test results", "is": "The scenarios and the build's own checks, run away from the author's machine" },
+    "request-results": { "name": "Request results", "is": "Real requests and answers, held to the HTTP contract" },
+    "event-results": { "name": "Event results", "is": "Real events, held to the event contract" },
+    "quality-results": { "name": "Quality results", "is": "Findings on security, hygiene and reliability", "carries_over": true },
+    "standard-results": { "name": "Standard results", "is": "Proof that the service meets the shared standard" },
+    "ticket-review": { "name": "Ticket review", "is": "What came back, held against what the ticket asked for" },
+    "proven-change": { "name": "Proven change", "is": "A change with every check green and the review its risk asks for" },
+    "running-version": { "name": "Running version", "is": "The change, live, where people can use it", "standing": true },
+    "way-back": { "name": "Previous version", "is": "The version that was live before, ready to be brought back", "standing": true },
+    "signals": { "name": "Signals", "is": "Alarms, logs, measures and what users say" },
+    "outcome-count": { "name": "Outcome evidence", "is": "The outcome's number, or the proof that its promise was kept, collected while the service runs" },
+    "service-report": { "name": "Service report", "is": "Which promises on everyday work are late or at risk", "carries_over": true },
+    "score": { "name": "Score", "is": "How far each of the period's outcomes was reached, and what was learned", "carries_over": true },
+    "verdict": { "name": "Verdict", "is": "Whether the outcome was reached, and whether to continue, change or stop" }
+  },
+  "actors": [
+    { "id": "owner", "name": "Business owner", "short": "Owner", "kind": "Person", "part": "Owns the outcome and the rules. Nothing enters the spec until they have said it or agreed to it.", "decides": "Which outcome is worth paying for, when the spec is right, and whether the result was good enough.", "not": "Reading contract files. A page of rules, a summary and a mock should be enough." },
+    { "id": "engineer", "name": "Engineer", "short": "Engineer", "kind": "Person", "part": "Slices the work, reviews changes, merges them and answers alarms.", "decides": "Which piece goes first, and what gets merged and so released. They may let small, green upkeep merge by itself.", "not": "Weakening a check to get a green build." },
+    { "id": "agent", "name": "Coding agent", "short": "Agent", "kind": "Agent", "part": "Asks, drafts, builds and opens draft changes, guided by shared skills.", "decides": "Nothing about requirements. It proposes, and people confirm.", "not": "Editing the spec to make its own code pass." },
+    { "id": "pipeline", "name": "Pipeline", "short": "Pipeline", "kind": "System", "part": "Runs every check on every change, then deploys what was merged.", "decides": "Whether the checks pass.", "not": "Judging whether the rule was the right one." },
+    { "id": "platform", "name": "Live platform", "short": "Platform", "kind": "System", "part": "Serves the running version, keeps its logs and raises alarms against the service targets.", "decides": "When a service target has been missed.", "not": "Deciding what to do about it." },
+    { "id": "users", "name": "Users", "short": "Users", "kind": "Person", "part": "Use the service, and are the first to notice what no scenario covered.", "decides": "Whether it was worth building.", "not": "Reporting a problem in the right format. Someone or something has to translate." },
+    { "id": "upkeep", "name": "Upkeep agent", "short": "Upkeep", "kind": "Agent", "part": "Keeps the tools current across services and works their findings. Each is a draft change, checked like any other.", "decides": "What maintenance to propose.", "not": "Changing behaviour, or skipping the checks everyone else has to pass.", "joins": "build" }
+  ],
+  "stages": [
+    {
+      "id": "intent", "name": "Intent", "asks": "What should be better, and how will we know?",
+      "takes": ["need", "verdict"], "takes_any": true, "gives": "outcome",
+      "check": "The outcome has a date, a source for its evidence, and either a number to move or a clear test of done. One named owner has agreed it.",
+      "who": [{ "actor": "owner", "step": "States the outcome", "does": "Says what should be better, for whom, by when, and how we will know." }]
+    },
+    {
+      "id": "discover", "name": "Discover", "asks": "What are the rules, and what do they look like in real life?",
+      "takes": ["outcome"], "gives": "examples",
+      "check": "Every rule has an example and serves the outcome, and every open question has someone to answer it.",
+      "who": [
+        { "actor": "owner", "step": "Agrees the rules", "does": "Talks through real examples that serve the outcome." },
+        { "actor": "agent", "step": "Writes them up", "does": "Writes each rule with its examples, and lists what is still unanswered and who can answer it." }
+      ]
+    },
+    {
+      "id": "specify", "name": "Specify", "asks": "What exactly must it do?",
+      "takes": ["examples", "outcome"], "reads": ["mock"], "gives": "spec",
+      "check": "The spec passes its own checks, says how we will see whether the outcome happened, and the owner has tried a mock of it and approved it.",
+      "who": [
+        { "actor": "agent", "step": "Drafts the spec", "does": "Turns the rules into scenarios and contracts, then runs the spec checks." },
+        { "actor": "owner", "step": "Approves the spec", "does": "Tries the mock and says yes. Nothing is built until they do." }
+      ]
+    },
+    {
+      "id": "plan", "name": "Plan", "asks": "Which small piece goes first?",
+      "takes": ["spec"], "gives": "tickets",
+      "check": "Each ticket can go live alone, and points to the scenarios it makes pass without restating them.",
+      "who": [{ "actor": "engineer", "step": "Picks the first slice", "does": "Picks the small piece most likely to move the outcome, and orders the rest." }]
+    },
+    {
+      "id": "build", "name": "Build", "asks": "Does the code do what the spec says?",
+      "takes": ["tickets", "spec"], "reads": ["approach"], "gives": "change",
+      "check": "How it would be built was written down before the code, the one command that means done passes on the author's machine, and the spec has not been edited to get there.",
+      "who": [{ "actor": "agent", "step": "Builds a draft", "does": "Writes the logic until the checks pass, then opens a draft change." }]
+    },
+    {
+      "id": "prove", "name": "Prove", "asks": "Can someone else trust it?",
+      "takes": ["change", "spec", "tickets"], "never_skip": true, "reads": ["test-results", "quality-results", "standard-results", "change-note", "ticket-review"], "gives": "proven-change",
+      "check": "Every check passes away from the author's machine, the change has had the review its risk asks for, and it cannot be merged otherwise.",
+      "who": [
+        { "actor": "pipeline", "step": "Runs the checks", "does": "Runs the scenarios and every other check again, away from the agent's machine." },
+        { "actor": "engineer", "step": "Reviews and merges", "does": "Reviews the draft against its ticket and merges it. Small, green upkeep may merge without them. Merging is what releases the change." }
+      ]
+    },
+    {
+      "id": "release", "name": "Release", "asks": "Is it live, and can we take it back?",
+      "takes": ["proven-change"], "reads": ["request-results", "event-results", "way-back"], "gives": "running-version",
+      "check": "The running version answers real requests, and sends real events if it has any, as its contracts say. The version before it can be brought back.",
+      "who": [
+        { "actor": "pipeline", "step": "Deploys it", "does": "Deploys what was merged and tries it with real requests." },
+        { "actor": "engineer", "step": "Can undo it", "does": "Only if it goes wrong: brings back the version before." }]
+    },
+    {
+      "id": "run", "name": "Run", "asks": "Is it healthy, and who hears when it is not?",
+      "takes": ["running-version", "service-targets"], "reads": ["outcome-count"], "gives": "signals",
+      "check": "Every service target is measured, an alarm reaches a person, and the outcome's evidence is being collected.",
+      "who": [
+        { "actor": "platform", "step": "Runs it", "does": "Serves requests and raises an alarm when a service target is missed." },
+        { "actor": "users", "step": "Use it", "does": "Find what works, and what nobody thought of." },
+        { "actor": "engineer", "step": "Answers alarms", "does": "Follows the runbook when an alarm fires, sorts each problem and request into a ticket, and picks its route." }
+      ]
+    },
+    {
+      "id": "learn", "name": "Learn", "asks": "Did it help?",
+      "takes": ["signals", "outcome"], "reads": ["outcome-count"], "gives": "verdict",
+      "check": "The result has been compared with the outcome on its date, and its owner has decided to continue, change or stop.",
+      "who": [{ "actor": "owner", "step": "Checks the outcome", "does": "Compares the result with the first step, then continues, changes or stops." }]
+    }
+  ],
+  "routes": [
+    {
+      "id": "new-outcome", "name": "New outcome", "short": "Outcome", "starts_with": ["need"], "when": "Something should be better for someone, and it is worth paying for.",
+      "steps": [
+        { "stage": "intent", "does": "Agree what should be better." },
+        { "stage": "discover", "does": "Agree the rules, with real examples." },
+        { "stage": "specify", "does": "Write them so a machine can check them, and try a mock." },
+        { "stage": "plan", "does": "Slice it, and pick the piece most likely to help." },
+        { "stage": "build", "does": "Build that piece." },
+        { "stage": "prove", "does": "Check and review it." },
+        { "stage": "release", "does": "Put it live." },
+        { "stage": "run", "does": "Watch it, and collect the evidence for the outcome." },
+        { "stage": "learn", "does": "Decide whether it helped." }
+      ]
+    },
+    {
+      "id": "everyday", "name": "Everyday job", "short": "Job", "starts_with": ["tickets"], "when": "A small job that changes none of the service's rules. If it does change one, take the bug route.",
+      "steps": [
+        { "stage": "plan", "takes": ["tickets"], "does": "Put it in the order of work. It needs no outcome of its own.", "passes": "The ticket says what is wanted, and that no scenario changes." },
+        { "stage": "build", "does": "Do it." },
+        { "stage": "prove", "does": "Check and review it. The scenarios must still pass, unchanged." },
+        { "stage": "release", "does": "Put it live." },
+        { "stage": "run", "does": "Tell whoever asked." }
+      ]
+    },
+    {
+      "id": "bug", "name": "Bug", "short": "Bug", "starts_with": ["tickets"], "when": "The service does the wrong thing. That means a scenario is wrong or was never written.",
+      "steps": [
+        { "stage": "specify", "takes": ["tickets"], "does": "Add or correct the scenario.", "passes": "The scenario fails against today's code, and the owner agrees it is the rule." },
+        { "stage": "build", "does": "Make it pass." },
+        { "stage": "prove", "does": "Check and review it." },
+        { "stage": "release", "does": "Put it live." },
+        { "stage": "run", "does": "Tell whoever reported it." }
+      ]
+    },
+    {
+      "id": "incident", "name": "Incident", "short": "Incident", "starts_with": ["signals"], "when": "Something is failing for users now.",
+      "steps": [
+        { "stage": "run", "gives": ["tickets"], "does": "Answer the alarm, follow its runbook, and open a ticket." },
+        { "stage": "release", "takes": ["way-back"], "does": "If a release caused it, bring back the version before.", "passes": "The version before is live again, and users are safe." },
+        { "stage": "specify", "takes": ["tickets"], "does": "Write the scenario that would have caught it.", "passes": "The scenario fails against the broken version, and the owner agrees it is the rule." },
+        { "stage": "build", "does": "Make it pass." },
+        { "stage": "prove", "does": "Check and review it." },
+        { "stage": "release", "does": "Put the fix live." },
+        { "stage": "run", "does": "Watch that the alarm stays quiet." }
+      ]
+    },
+    {
+      "id": "upkeep", "name": "Upkeep", "short": "Upkeep", "starts_with": ["upgrade", "quality-results"], "when": "A tool or library has a newer version, or a check found something to tidy.",
+      "steps": [
+        { "stage": "build", "takes": ["upgrade", "quality-results"], "does": "The upkeep agent opens a draft change. It needs no ticket.", "passes": "Nothing but the upkeep changes, and every scenario still passes untouched." },
+        { "stage": "prove", "takes": ["change", "spec"], "does": "Every check runs. A small, green one may merge by itself.", "passes": "Every check is green, and a person has looked if it touches anything that always needs one." },
+        { "stage": "release", "does": "Put it live." },
+        { "stage": "run", "does": "Watch for anything new." }
+      ]
+    }
+  ],
+  "review": {
+    "person": "Contracts, who can see or do what, stored data, infrastructure, and anything hard to undo.",
+    "lighter": "Small upkeep with every check green, such as a version update. When in doubt, a person looks."
+  },
+  "next": [
+    { "do": "Deploy one small service for real", "why": "Release and Run are built but have never been used. One deploy, a rollback and one alarm would settle most of what is unproven there.", "url": "https://github.com/hungovercoders/template-aws-api/issues/29" },
+    { "do": "Protect the main branches", "why": "Today a change can be merged with red checks. The rules that stop that are written, and need switching on. A rule that sends risky changes to a person still has to be added.", "url": "https://github.com/hungovercoders/agent-standards/tree/main/github" },
+    { "do": "Make tickets point to the spec", "why": "A ticket restates its rules today, so the two can drift apart. It should name the scenarios it makes pass.", "url": "https://github.com/hungovercoders/linear-work-management/tree/main/skills/linear-issue" }
+  ],
+  "parts": [
+    {
+      "id": "linear-objectives", "name": "linear-objectives", "kind": "skill", "url": "https://github.com/hungovercoders/linear-work-management/tree/main/skills/linear-objectives",
+      "fills": [
+        { "stage": "intent", "takes": ["need", "score", "service-report"], "gives": ["outcome"], "state": "works", "does": "Helps a team choose three outcomes for the quarter, each with key results, a baseline, a target and an owner.", "evidence": "Passes its recorded tests, 25 December 2026." },
+        { "stage": "learn", "takes": ["signals", "outcome"], "gives": ["score", "verdict"], "state": "works", "does": "Scores the quarter against the targets set at its start, then asks of each outcome: stop, carry on, or try something else?", "evidence": "Passes its recorded tests, 25 December 2026." }
+      ]
+    },
+    {
+      "id": "linear-initiative", "name": "linear-initiative", "kind": "skill", "url": "https://github.com/hungovercoders/linear-work-management/tree/main/skills/linear-initiative",
+      "fills": [
+        { "stage": "intent", "takes": ["need"], "gives": ["outcome"], "state": "works", "does": "Turns one ambition into an outcome with key results, a baseline, a target, a date and one owner.", "evidence": "Passes its recorded tests, 25 December 2026." }
+      ]
+    },
+    {
+      "id": "requirements-to-gherkin", "name": "requirements-to-gherkin", "kind": "skill", "url": "https://github.com/hungovercoders/agent-standards/tree/main/skills/requirements-to-gherkin",
+      "fills": [
+        { "stage": "discover", "takes": ["outcome"], "gives": ["examples"], "state": "partial", "does": "Interviews the owner and fills a page of rules, examples and open questions.", "ignores": ["outcome"], "gap": "It never asks which outcome the rules serve." },
+        { "stage": "specify", "takes": ["examples"], "gives": ["scenarios"], "state": "works", "does": "Turns the examples into scenarios.", "evidence": "Measured with and without the skill, September 2026." }
+      ]
+    },
+    {
+      "id": "write-spec", "name": "write-spec", "kind": "skill", "url": "https://github.com/hungovercoders/agent-standards/tree/main/skills/write-spec",
+      "fills": [
+        { "stage": "specify", "takes": ["examples"], "gives": ["draft-spec", "spec"], "state": "partial", "does": "Works with the owner to write the scenarios and contracts of an API built on a template.", "gap": "It does not pick up the page of rules and examples, so questions get asked twice.", "ignores": ["examples"]}
+      ],
+      "joins": { "template-aws-api": "partial", "template-cloudflare-api": "partial" },
+      "join_gap": "Each template still carries its own version, written for its platform before the shared one existed."
+    },
+    {
+      "id": "write-nfrs", "name": "write-nfrs", "kind": "skill", "url": "https://github.com/hungovercoders/agent-standards/tree/main/skills/write-nfrs",
+      "fills": [
+        { "stage": "specify", "takes": ["examples"], "gives": ["service-targets"], "state": "partial", "does": "Captures retention, rate limits, service levels, recovery and cost, each in its one home.", "gap": "It does not pick up the page of rules and examples, so questions get asked twice.", "ignores": ["examples"] }
+      ],
+      "joins": { "template-aws-api": "partial", "template-cloudflare-api": "partial" },
+      "join_gap": "Each template still carries its own version, written for its platform before the shared one existed."
+    },
+    {
+      "id": "sysspec", "name": "sysspec", "kind": "tool", "url": "https://github.com/hungovercoders/sysspec",
+      "fills": [
+        { "stage": "specify", "takes": ["examples"], "gives": ["draft-spec", "spec"], "state": "partial", "does": "Writes a service's spec with its owner inside a system of several services, and says who a change would break.", "gap": "It does not pick up the page of rules and examples, and the published package is far behind the repo.", "issue": "https://github.com/hungovercoders/sysspec/issues/165", "ignores": ["examples"]},
+        { "stage": "specify", "takes": ["draft-spec"], "gives": ["mock"], "state": "works", "does": "Serves a mock of any service in the system.", "evidence": "Its own CI checks the mocks." },
+        { "stage": "specify", "takes": ["spec"], "gives": ["pinned-spec"], "state": "partial", "does": "Releases a spec that a build can pin in contracts.lock.", "gap": "Neither template can read a pinned spec yet.", "issue": "https://github.com/hungovercoders/template-aws-api/issues/144" },
+        { "stage": "build", "takes": ["tickets", "pinned-spec"], "gives": ["change"], "state": "partial", "does": "Its implement-service skill builds a service from the exact release it pinned, on any stack or from one of the templates.", "gap": "In a template the pinned spec has to be copied in, with a comparison in CI to keep the copy honest.", "issue": "https://github.com/hungovercoders/template-aws-api/issues/144" }
+      ],
+      "joins": { "template-aws-api": "none", "template-cloudflare-api": "none" },
+      "join_gap": "The templates cannot read contracts.lock."
+    },
+    {
+      "id": "gherkin-feature-authoring", "name": "gherkin-feature-authoring", "kind": "skill", "url": "https://github.com/dataGriff/skills/tree/main/skills/gherkin-feature-authoring",
+      "fills": [
+        { "stage": "specify", "takes": ["examples"], "gives": ["scenarios"], "state": "works", "does": "Writes and reviews scenarios from the examples it is handed.", "evidence": "Measured with and without the skill, September 2026." }
+      ]
+    },
+    {
+      "id": "openapi-authoring", "name": "openapi-authoring", "kind": "skill", "url": "https://github.com/hungovercoders/agent-standards/tree/main/skills/openapi-authoring",
+      "fills": [
+        { "stage": "specify", "takes": ["examples"], "gives": ["http-contract"], "state": "works", "does": "Writes and reviews the HTTP contract in OpenAPI, from the rules it is handed.", "evidence": "Measured with and without the skill, September 2026." }
+      ]
+    },
+    {
+      "id": "asyncapi-authoring", "name": "asyncapi-authoring", "kind": "skill", "url": "https://github.com/hungovercoders/agent-standards/tree/main/skills/asyncapi-authoring",
+      "fills": [
+        { "stage": "specify", "takes": ["examples"], "gives": ["event-contract"], "state": "works", "does": "Writes and reviews the event contract in AsyncAPI, from the rules it is handed.", "evidence": "Measured with and without the skill, September 2026." }
+      ]
+    },
+    {
+      "id": "odcs-authoring", "name": "odcs-authoring", "kind": "skill", "url": "https://github.com/hungovercoders/agent-standards/tree/main/skills/odcs-authoring",
+      "fills": [
+        { "stage": "specify", "takes": ["examples"], "gives": ["data-contract"], "state": "works", "does": "Writes and reviews the data contract in ODCS, from the rules it is handed.", "evidence": "Measured with and without the skill, September 2026." }
+      ]
+    },
+    {
+      "id": "linear-project", "name": "linear-project", "kind": "skill", "url": "https://github.com/hungovercoders/linear-work-management/tree/main/skills/linear-project",
+      "fills": [
+        { "stage": "discover", "takes": ["need"], "gives": ["idea"], "state": "works", "does": "Opens an idea with one lead and the question it explores. No dates and no target yet.", "evidence": "Passes its recorded tests, 25 December 2026." },
+        { "stage": "plan", "takes": ["idea", "outcome"], "gives": ["work-plan"], "state": "works", "does": "Commits to the idea: names the result a piece of work should move and by how much, with dates.", "evidence": "Passes its recorded tests, 25 December 2026." },
+        { "stage": "learn", "takes": ["signals", "outcome"], "gives": ["score"], "state": "works", "does": "Will not call one project complete until its number has moved.", "evidence": "Passes its recorded tests, 25 December 2026." }
+      ]
+    },
+    {
+      "id": "linear-issue", "name": "linear-issue", "kind": "skill", "url": "https://github.com/hungovercoders/linear-work-management/tree/main/skills/linear-issue",
+      "fills": [
+        { "stage": "plan", "takes": ["work-plan", "spec"], "gives": ["tickets"], "state": "partial", "does": "Writes a ticket someone could start from, and splits it into pieces that each ship alone.", "ignores": ["spec"], "gap": "It does not know about the spec. A ticket restates its acceptance criteria when it should point to the scenarios." }
+      ]
+    },
+    {
+      "id": "work-breakdown", "name": "work-breakdown", "kind": "skill", "url": "https://github.com/dataGriff/skills/tree/main/skills/work-breakdown",
+      "fills": [
+        { "stage": "plan", "takes": ["spec"], "gives": ["tickets"], "state": "partial", "does": "Breaks a piece of work into small units that can each ship.", "gap": "It works from any request and does not read the spec, so tickets do not point to scenarios.", "ignores": ["spec"]}
+      ]
+    },
+    {
+      "id": "template-aws-api", "name": "AWS API template", "kind": "template", "url": "https://github.com/hungovercoders/template-aws-api",
+      "fills": [
+        { "stage": "specify", "takes": ["draft-spec"], "gives": ["mock"], "state": "works", "with": "apic", "does": "task mock serves the contract with apic, before anything is built.", "evidence": "Part of the worked example." },
+        { "stage": "build", "takes": ["tickets", "spec"], "gives": ["change"], "state": "works", "does": "Generates what the spec can derive, and its implement-api skill writes the rest as a Lambda API.", "evidence": "The worked example builds and passes its checks in CI." },
+        { "stage": "prove", "takes": ["change", "spec"], "gives": ["test-results"], "state": "works", "does": "task ci runs the scenarios, the contract checks and the build against a local copy of AWS.", "evidence": "The worked example builds and passes its checks in CI." },
+        { "stage": "release", "takes": ["proven-change"], "gives": ["running-version"], "state": "unproven", "does": "task deploy puts it on AWS, by hand or from the pipeline.", "gap": "No real deploy is recorded yet.", "issue": "https://github.com/hungovercoders/template-aws-api/issues/29" },
+        { "stage": "release", "takes": ["running-version"], "gives": ["way-back"], "state": "unproven", "does": "Its runbook brings back the previous version by deploying the commit before.", "gap": "Nobody has practised it yet, and it does not undo a change to the data." },
+        { "stage": "run", "takes": ["running-version", "service-targets"], "gives": ["signals"], "state": "unproven", "does": "Raises alarms from the service levels, with a runbook for each.", "gap": "No alarm has fired on a live service, as far as the repo shows.", "issue": "https://github.com/hungovercoders/template-aws-api/issues/29" }
+      ]
+    },
+    {
+      "id": "template-cloudflare-api", "name": "Cloudflare API template", "kind": "template", "url": "https://github.com/hungovercoders/template-cloudflare-api",
+      "fills": [
+        { "stage": "specify", "takes": ["draft-spec"], "gives": ["mock"], "state": "works", "does": "task mock serves the contract with Prism, before anything is built.", "evidence": "Part of the worked example." },
+        { "stage": "build", "takes": ["tickets", "spec"], "gives": ["change"], "state": "works", "does": "Generates what the spec can derive, and its implement-api skill writes the rest as a Workers API.", "evidence": "The worked example builds and passes its checks in CI." },
+        { "stage": "prove", "takes": ["change", "spec"], "gives": ["test-results"], "state": "works", "does": "task ci runs the scenarios, the contract checks and the build in the same runtime Cloudflare uses.", "evidence": "The worked example builds and passes its checks in CI." },
+        { "stage": "release", "takes": ["proven-change"], "gives": ["running-version"], "state": "unproven", "does": "task deploy puts it on Cloudflare, by hand or from the pipeline.", "gap": "No real deploy is recorded yet, and the pipeline runs no smoke test after one." },
+        { "stage": "release", "takes": ["running-version"], "gives": ["way-back"], "state": "unproven", "does": "Its runbook brings back the previous version with one command.", "gap": "Nobody has practised it yet, and it does not undo a change to the data." },
+        { "stage": "run", "takes": ["running-version", "service-targets"], "gives": ["signals"], "state": "unproven", "does": "Checks itself against its service levels every five minutes, with a runbook for each alert.", "gap": "No alert has fired on a live service, as far as the repo shows." }
+      ]
+    },
+    {
+      "id": "linear-deliver", "name": "linear-deliver", "kind": "skill", "url": "https://github.com/hungovercoders/linear-work-management/tree/main/skills/linear-deliver",
+      "fills": [
+        { "stage": "build", "takes": ["tickets"], "gives": ["approach"], "state": "works", "does": "Checks a ticket is ready, writes the approach on it and hands it to an agent, with a person still accountable.", "evidence": "Passes its recorded tests, 25 December 2026." },
+        { "stage": "prove", "takes": ["change", "tickets"], "gives": ["ticket-review"], "state": "works", "does": "Holds what came back against what the ticket asked for. A person accepts it or sends it back.", "evidence": "Passes its recorded tests, 25 December 2026." }
+      ]
+    },
+    {
+      "id": "commit-and-pr", "name": "commit-and-pr", "kind": "skill", "url": "https://github.com/hungovercoders/agent-standards/tree/main/skills/commit-and-pr",
+      "fills": [
+        { "stage": "build", "takes": ["change"], "gives": ["change-note"], "state": "works", "does": "Writes the commits and the draft pull request the same way every time.", "evidence": "Used for this repo's own pull requests." }
+      ]
+    },
+    {
+      "id": "apic", "name": "apic", "kind": "tool", "url": "https://github.com/hungovercoders/apic",
+      "fills": [
+        { "stage": "specify", "takes": ["draft-spec"], "gives": ["mock"], "state": "works", "does": "Serves a mock from the HTTP contract.", "evidence": "The AWS template's mock runs on it." },
+        { "stage": "release", "takes": ["running-version", "http-contract"], "gives": ["request-results"], "state": "unproven", "does": "Sends real requests in the smoke test and holds the answers to the contract.", "gap": "Waiting for a first real deploy." }
+      ],
+      "joins": { "template-aws-api": "joined", "template-cloudflare-api": "none" },
+      "join_gap": "The Cloudflare template does not use it."
+    },
+    {
+      "id": "evic", "name": "evic", "kind": "tool", "url": "https://github.com/hungovercoders/evic",
+      "fills": [
+        { "stage": "release", "takes": ["running-version", "event-contract"], "gives": ["event-results"], "state": "unproven", "does": "Listens during the smoke test for an event that breaks its contract.", "gap": "Waiting for a first real deploy." }
+      ],
+      "joins": { "template-aws-api": "joined", "template-cloudflare-api": "none" },
+      "join_gap": "It can already listen to a Cloudflare Queue, but the Cloudflare template does not use it."
+    },
+    {
+      "id": "slopstopper", "name": "slopstopper", "kind": "tool", "url": "https://github.com/hungovercoders/slopstopper",
+      "fills": [
+        { "stage": "prove", "takes": ["change"], "gives": ["quality-results"], "state": "works", "does": "Checks security, hygiene and reliability on every pull request.", "evidence": "Runs in apic's CI." }
+      ],
+      "joins": { "template-aws-api": "none", "template-cloudflare-api": "none" },
+      "join_gap": "Neither template carries it, so each new API has to install it."
+    },
+    {
+      "id": "api-standard", "name": "api-standard", "kind": "skill", "url": "https://github.com/hungovercoders/agent-standards/tree/main/skills/api-standard",
+      "fills": [
+        { "stage": "prove", "takes": ["change"], "gives": ["standard-results"], "state": "partial", "does": "Maps every requirement of the API standard to the check that proves it, inside task ci.", "gap": "Both templates still owe five requirements, and the standard's own tests are not in task ci yet." }
+      ],
+      "joins": { "template-aws-api": "joined", "template-cloudflare-api": "joined" }
+    },
+    {
+      "id": "github-rules", "name": "GitHub rules", "kind": "rules", "url": "https://github.com/hungovercoders/agent-standards/tree/main/github",
+      "fills": [
+        { "stage": "prove", "takes": ["change", "test-results"], "gives": ["proven-change"], "state": "partial", "does": "Would stop a merge until the check named ci is green, in each repo that opts in.", "gap": "Not switched on. None of the eight repos we checked on 29 December 2026 had a protected main branch, and the rules ask for no approval." }
+      ]
+    },
+    {
+      "id": "slopstopper-steward", "name": "slopstopper-steward", "kind": "tool", "url": "https://github.com/hungovercoders/slopstopper-steward",
+      "fills": [
+        { "stage": "build", "takes": ["upgrade"], "gives": ["change"], "state": "works", "does": "Each week it upgrades slopstopper across its repos, one pull request each. It is also allowed to merge small, green Dependabot updates.", "evidence": "Runs weekly, last on 28 December 2026." },
+        { "stage": "build", "takes": ["quality-results"], "gives": ["change"], "state": "unproven", "does": "Works what slopstopper found, one pull request each.", "gap": "Every pull request of its own that we could read was an upgrade." }
+      ]
+    },
+    {
+      "id": "linear-service-level-check", "name": "linear-service-level-check", "kind": "skill", "url": "https://github.com/hungovercoders/linear-work-management/tree/main/skills/linear-service-level-check",
+      "fills": [
+        { "stage": "run", "takes": ["signals"], "gives": ["service-report"], "state": "works", "does": "Lists incidents, vulnerabilities and requests that are late or at risk.", "evidence": "Passes its recorded tests, 25 December 2026." }
+      ]
+    },
+    {
+      "id": "linear-triage", "name": "linear-triage", "kind": "skill", "url": "https://github.com/hungovercoders/linear-work-management/tree/main/skills/linear-triage",
+      "fills": [
+        { "stage": "run", "takes": ["signals"], "gives": ["tickets"], "state": "works", "does": "Gives every incident, bug and request a decision: plan it, treat it as everyday work, pass it on, merge it or decline it.", "evidence": "Passes its recorded tests, 25 December 2026." }
+      ]
+    }
+  ],
+  "gaps": [
+    { "stage": "plan", "gap": "Tickets and specs do not know about each other, so a requirement can be written twice and drift. Tickets should point to scenarios." },
+    { "stage": "plan", "gap": "A person still hands each ticket to an agent. Nothing passes on the next when the one before it is done." },
+    { "stage": "build", "gap": "The templates only make APIs. There is none for a user interface or a data pipeline, and the spec and the smoke test are shaped for an API." },
+    { "stage": "build", "gap": "No template says how to keep a coding agent away from things it should not reach, and the agent sees every scenario it has to pass." },
+    { "stage": "prove", "gap": "Nothing works out how risky a change is, so nothing makes sure the right ones get a person." },
+    { "stage": "release", "gap": "Each stack is deployed straight from main, with no test stage, no approval and no practised way back." },
+    { "stage": "run", "gap": "Nothing collects the outcome's evidence. The spec has to say how, and a person has to look it up." },
+    { "stage": "run", "gap": "A bug gets a ticket, but nothing turns it into a new or corrected scenario." },
+    { "stage": "learn", "gap": "Linear shows how long work waits at each step, but nothing measures the standard delivery numbers: how often we release, how long a change takes, how many fail and how fast we recover." }
+  ]
+}

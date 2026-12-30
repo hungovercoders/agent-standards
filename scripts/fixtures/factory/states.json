@@ -1,0 +1,9 @@
+[
+  { "case": "a part that works, with its check and handover whole", "changes": [], "with": "red", "stage": "make", "is": "works" },
+  { "case": "a result no part in the next stage takes", "at": ["parts", 0, "fills", 0, "takes"], "put": ["need"], "with": "red", "stage": "make", "is": "partial" },
+  { "case": "a result every part in the next stage ignores", "changes": [{ "at": ["parts", 0, "fills", 0, "ignores"], "put": ["thing"] }, { "at": ["parts", 0, "fills", 0, "state"], "put": "partial" }, { "at": ["parts", 0, "fills", 0, "gap"], "put": "Deaf" }], "with": "red", "stage": "make", "is": "partial" },
+  { "case": "a check that reads what no part gives", "changes": [{ "at": ["parts", 1, "fills", 0, "gives"], "put": ["thing"] }], "with": "red", "stage": "make", "is": "partial" },
+  { "case": "a check that reads what an unproven part gives", "changes": [{ "at": ["parts", 1, "fills", 0, "gives"], "put": ["thing"] }, { "at": ["parts", 2, "fills", 0], "put": { "stage": "make", "takes": ["contract"], "gives": ["label"], "state": "unproven", "does": "Labels" } }, { "at": ["parts", 2, "joins"], "put": { "red": "joined" } }], "with": "red", "stage": "make", "is": "unproven" },
+  { "case": "a check that reads what this template does not carry", "changes": [{ "at": ["parts", 1, "fills", 0, "gives"], "put": ["thing"] }, { "at": ["parts", 2, "fills", 0], "put": { "stage": "make", "takes": ["contract"], "gives": ["label"], "state": "works", "evidence": "Seen", "does": "Labels" } }], "with": "red", "stage": "make", "is": "partial" },
+  { "case": "a stage that takes what no part in it looks at", "at": ["stages", 1, "takes"], "put": ["spec", "need"], "with": "red", "stage": "make", "is": "partial" }
+]

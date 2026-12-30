@@ -31,12 +31,13 @@ backs them up. This file carries what most tasks need; `CLAUDE.md` is
 | Command | Does |
 |---|---|
 | `task setup` | one-time: install the versioned git hooks |
-| `task check` | `check:skills` + `check:context` + `check:json` + `check:standard`, what hooks and CI run |
+| `task check` | `check:skills` + `check:context` + `check:json` + `check:standard` + `check:marketplace` + `check:factory`, what hooks and CI run |
 | `task eval:skills NAME=x` | with/without-skill evals via the `claude` CLI (not in CI) |
 | `task new:skill NAME=my-skill` | scaffold `skills/my-skill/` |
 | `task install:skills [GROUP=..] [SKILLS=..]` | symlink skills into `~/.claude`, `~/.codex`, `~/.copilot` |
 | `task setup:github:org ORG=x [APPLY=1]` | property and rulesets from `github/`, dry run unless `APPLY=1` |
 | `task setup:github:repo REPO=o/n [APPLY=1]` | repo settings and `ci-enabled`, dry run unless `APPLY=1` |
+| `task factory:write` | redraw the factory map and tables from `factory/factory.json` |
 | `task ci` | everything GitHub Actions runs |
 
 ## Layout
@@ -47,6 +48,7 @@ CONTRIBUTING.md  the bar for changing a skill or proposing a standard
 Taskfile.yml     every runnable script: `task --list`
 mise.toml        pinned tool versions
 skills/<name>/   SKILL.md + references/ scripts/ assets/; api-standard holds the API standard
+factory/         factory.json: the flow and the tools that plug into it; map.html is drawn from it
 docs/            topic docs, routed from here and from docs/README.md
 docs/decisions/  why each standard is the way it is
 templates/       starting files for each instruction layer: managed, repo, user
@@ -93,6 +95,7 @@ scripts/         python behind the tasks (stdlib only; run via task)
 | changing what a skill produces, or proposing a new skill or standard | Read [CONTRIBUTING.md](CONTRIBUTING.md) first: the bar, and when a decision record is needed |
 | creating or editing a skill | Read [docs/skills.md](docs/skills.md) first: anatomy, cost, tool-agnostic writing |
 | deciding where an instruction belongs, or editing `templates/` | Read [docs/instruction-layers.md](docs/instruction-layers.md) first |
+| changing `factory/`, or asked how the tools fit together or what to use at a stage | Read [docs/factory.md](docs/factory.md) first |
 | changing `github/`, CI, hooks, tasks or the check scripts | Read [docs/ci.md](docs/ci.md) before you change them |
 | writing docs or deciding where content lives | Read [docs/docs-style.md](docs/docs-style.md) first |
 | changing a standard, or asked why one exists | Read [docs/decisions/README.md](docs/decisions/README.md) first |
