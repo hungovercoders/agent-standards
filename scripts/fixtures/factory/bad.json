@@ -20,5 +20,9 @@
   { "case": "a part that fills one place twice", "at": ["parts", 0, "fills"], "put": [{ "stage": "decide", "takes": ["thing"], "gives": ["spec"], "state": "works", "does": "Decides" }, { "stage": "decide", "takes": ["thing"], "gives": ["spec"], "state": "unproven", "does": "Decides" }], "because": "the same things twice" },
   { "case": "a first route that misses a stage", "at": ["routes", 0, "steps"], "put": [{ "stage": "make", "does": "Make" }], "because": "every stage in order" },
   { "case": "a route that stops before a stage none may skip", "at": ["routes", 0, "steps"], "put": [{ "stage": "decide", "does": "Decide" }], "because": "which no route may skip" },
-  { "case": "a route that names a part", "at": ["routes", 0, "when"], "put": "The Probe says so", "because": "must not name a tool" }
+  { "case": "a route that names a part", "at": ["routes", 0, "when"], "put": "The Probe says so", "because": "must not name a tool" },
+  { "case": "a route that reaches a stage without what it takes", "at": ["routes", 1, "steps", 0], "put": { "stage": "make", "takes": ["label"], "does": "Make", "passes": "Fixed" }, "because": "which nothing on this route has given" },
+  { "case": "a new outcome that counts on an earlier lap", "at": ["routes", 0, "steps", 0], "put": { "stage": "decide", "takes": ["spec"], "does": "Decide", "passes": "Agreed" }, "because": "which nothing on this route has given" },
+  { "case": "a route with its own way in and no check for it", "at": ["routes", 1, "steps", 0, "passes"], "put": "", "because": "passes must say" },
+  { "case": "a part that claims to work with nothing to show", "at": ["parts", 0, "fills", 0, "evidence"], "put": "", "because": "evidence must say" }
 ]

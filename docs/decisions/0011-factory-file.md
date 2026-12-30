@@ -17,7 +17,9 @@ out of date within days.
   what it gives. Two parts with the same answers can be swapped, so
   composability is worked out from the file and not claimed in prose.
 - Not all work goes all the way round. `routes` give each kind of work its
-  own way through the same stages, and none may skip Prove.
+  own way through the same stages, and none may skip Prove. Where smaller
+  work brings less to a stage, the route says what is asked instead.
+- A tool counts as working only with evidence: recorded tests or real use.
 - How much review a change needs depends on its risk: contracts, access,
   data and infrastructure always get a person, and small green upkeep may
   not. This is a rule we state, not one a tool enforces yet.
